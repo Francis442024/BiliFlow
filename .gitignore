@@ -1,0 +1,41 @@
+# ===== 依赖 =====
+node_modules/
+
+# ===== 打包产物 =====
+dist/
+dist-*/
+dist2/
+dist3/
+dist4/
+dist5/
+dist6/
+dist7/
+dist8/
+dist*/
+*.asar
+
+# ===== 本地调试产物（仅根目录）=====
+/main.js
+/shot.png
+/shot-*.png
+/screenshot*.png
+/chk*.png
+/*.log
+/state-backup.json
+/问题描述-给其他模型.md
+
+# ===== 备份 =====
+.backup-*/
+
+# ===== 编辑器 / 系统 =====
+.workbuddy/
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# asar 临时产物
+/app.asar*
+
+# electron-builder 产物
+/release/
