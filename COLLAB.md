@@ -89,3 +89,9 @@
 - 产物：`release/BiliFlow-Setup-1.0.0.exe`（102.1MB）与 `release/BiliFlow-Portable-1.0.0-win32-x64.zip`（136.7MB）；静默安装到 `D:/SYSTEM/BiliFlow-Test` 验证：exe BiliFlow.exe 222MB、启动截图设置页版本 v1.0.0 正常、桌面/开始菜单快捷方式创建成功、静默卸载干净
 - 旧客户端：D:/SYSTEM/BiliVertical-Lite 中 exe 等文件已移到 `BiliVertical-Lite.bak-20261219`，旧快捷方式已删；剩 `resources/app.asar` 被系统占用（safe-delete 锁），残留目录保留，重启后可删
 - README 下载说明改安装包步骤；.gitignore 加 /release/
+
+## 2026-12-19 20:05 · WorkBuddy（DeepSeek-V4.1-Flash）
+- GitHub 公开仓库：https://github.com/Francis442024/BiliFlow（默认分支 main；About 简介 = 口号原话无空格版「最适合 Windows11的全局Mica效果的移动端算法的B站客户端」）；package.json description 同步改为同句口号
+- 上传方式：WorkBuddy GitHub 连接器 create_repository 返回 403（Resource not accessible by integration），本机 git 到 github.com 也 CONNECT 502；改走 api.github.com REST（Git Data API）：先用 Contents API PUT `.gitignore` 初始化（空仓库调 `/git/blobs` 会 409），再批量建 blob（base64，返回 sha 与本地 blob 逐个一致）+ tree + commit + ref。远端 main 为快照提交加 package.json 口号提交，不是本地完整 36 条历史（本地历史仍在）
+- Release v1.0.0：标题 `BiliFlow v1.0.0`，正文为亮点/功能/下载/说明四段；附件 `BiliFlow-Setup-1.0.0.exe`（107012258 B）与 `BiliFlow-Portable-1.0.0-win32-x64.zip`（143323369 B）均 state=uploaded
+- 上传坑：>100MB 用 curl 上传要加 `-H "Expect:"` 去掉 100-continue，否则 zip 传到 ~120MB 连接被重置；失败的半截附件 state=starter，需 DELETE /releases/assets/{id} 后再重传
