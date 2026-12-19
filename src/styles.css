@@ -4317,3 +4317,254 @@ body.mica .space-bar.stuck {
 .like-ring.done .lr-prog {
   filter: drop-shadow(0 0 8px rgba(251, 114, 153, 0.95));
 }
+
+/* ================= 浅色主题 =================
+ * 主题由主进程 nativeTheme.themeSource 控制（深色 / 浅色 / 适应系统）：
+ * Chromium 的 prefers-color-scheme 跟着变，这里统一覆盖主界面配色。
+ * 播放页（.vplayer / .vp-*）和播放器右侧信息栏本来就是暗色玻璃，不在浅色范围内。
+ */
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --bg: #eef0f4;
+    --bg-soft: #eef0f4;
+    --bg-card: #ffffff;
+    --line: #d8dce3;
+    --text: #1b1d21;
+    --text-dim: #4f5660;
+    --text-mute: #7e8691;
+    --pink-soft: rgba(251, 114, 153, 0.14);
+  }
+
+  body { background: var(--bg); }
+
+  /* ---- 左侧栏 / 顶栏 ---- */
+  .sidebar { background: #f8f9fb; border-right-color: rgba(0, 0, 0, 0.08); }
+  .topbar { border-bottom-color: rgba(0, 0, 0, 0.08); }
+  .account img, .account-placeholder { background: #e3e6ec; }
+  .tab.dim { color: #9aa1ab; }
+  .searchbox {
+    background: #ffffff;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.07);
+  }
+  .searchbox:focus-within { background: #ffffff; box-shadow: none; }
+  .search-go:hover { background: #edf0f4; }
+  .icon-btn { background: #ffffff; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06); }
+  .side-ico:hover { background: rgba(0, 0, 0, 0.06); }
+
+  /* ---- 内容区 / 卡片占位 ---- */
+  .content, .mine-page, .dyn-feed, .msg-page, .space-scroll,
+  .set-left, .set-about, .dd-panel-scroll, .search-panel { scrollbar-color: #c7ccd5 transparent; }
+  .content::-webkit-scrollbar-thumb, .mine-page::-webkit-scrollbar-thumb,
+  .dyn-feed::-webkit-scrollbar-thumb, .msg-page::-webkit-scrollbar-thumb,
+  .space-scroll::-webkit-scrollbar-thumb, .set-left::-webkit-scrollbar-thumb,
+  .set-about::-webkit-scrollbar-thumb, .dd-panel-scroll::-webkit-scrollbar-thumb { background: #c7ccd5; }
+  .thumb { background: #e3e6ec; }
+  .card .foot .dot { color: #b7bdc6; }
+  .loader span { border-color: #dfe3e9; }
+  .dyn-video .dv-thumb, .msg-item .thumb, .sp-season-cover { background: #e3e6ec; }
+  .dyn-pics img { background: #e3e6ec; }
+
+  /* ---- 弹窗 / Toast ---- */
+  .modal { background: rgba(28, 32, 40, 0.30); }
+  .modal-card {
+    background: rgba(252, 253, 255, 0.92);
+    border-color: rgba(0, 0, 0, 0.08);
+    box-shadow: 0 24px 70px rgba(30, 40, 60, 0.22);
+  }
+  .modal-close:hover { background: rgba(0, 0, 0, 0.06); }
+  .toast {
+    background: rgba(252, 253, 255, 0.97);
+    border-color: rgba(0, 0, 0, 0.1);
+    color: var(--text);
+    box-shadow: 0 10px 30px rgba(30, 40, 60, 0.18);
+  }
+  .row { border-bottom-color: #e6e9ee; }
+  .row select { background: #ffffff; border-color: #d4d8df; }
+  .fav-item { background: rgba(0, 0, 0, 0.03); border-color: rgba(0, 0, 0, 0.1); }
+
+  /* ---- 设置页 ---- */
+  .set-about { border-left-color: rgba(0, 0, 0, 0.08); }
+  body.mica .set-about { border-left-color: rgba(0, 0, 0, 0.08); }
+  .about-logo { background: #e3e6ec; box-shadow: 0 8px 22px rgba(30, 40, 60, 0.16); }
+  .about-link:hover { background: rgba(0, 0, 0, 0.05); }
+  .about-sep { background: rgba(0, 0, 0, 0.08); }
+  .set-group { background: #ffffff; border-color: #e0e3e9; }
+  .set-row { border-top-color: #e9ecf1; }
+  .set-row select { background: #ffffff; border-color: #d3d7de; }
+  .set-row input[type="checkbox"] { background: #c8cdd6; }
+  .set-row input[type="checkbox"]::after { background: #ffffff; }
+  .set-note { color: #b26a14; }
+  .set-btn {
+    border-color: rgba(0, 0, 0, 0.14);
+    background: rgba(255, 255, 255, 0.65);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  }
+  .keys kbd { background: #f0f2f5; border-color: #d6dae1; }
+  .set-slider input[type="range"] { background: rgba(0, 0, 0, 0.14); }
+
+  /* 自定义 Mica 下拉 */
+  .sel-btn {
+    border-color: rgba(0, 0, 0, 0.14);
+    background: rgba(255, 255, 255, 0.68);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  }
+  .sel-btn:hover { background: rgba(255, 255, 255, 0.92); }
+  .sel-menu {
+    background: rgba(250, 251, 253, 0.95);
+    border-color: rgba(0, 0, 0, 0.09);
+    box-shadow: 0 16px 44px rgba(30, 40, 60, 0.22);
+  }
+  .sel-opt:hover { background: rgba(0, 0, 0, 0.05); }
+
+  /* ---- 我的 ---- */
+  .mine-head {
+    background: rgba(255, 255, 255, 0.62);
+    border-color: rgba(0, 0, 0, 0.08);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  }
+  .mine-avatar { background: #e3e6ec; border-color: #d5d9e0; }
+  .mine-space { border-color: rgba(0, 0, 0, 0.16); }
+  .mine-vip-card {
+    background: linear-gradient(120deg, rgba(255, 221, 232, 0.78), rgba(255, 240, 244, 0.66));
+    border-color: #f1c6d3;
+  }
+  .mine-vip-card b { color: #9c3556; }
+  .mine-vip-card span { color: #b26f84; }
+  .mine-tabs > button:hover { background: rgba(0, 0, 0, 0.05); }
+  .mine-search {
+    background: rgba(255, 255, 255, 0.62);
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  }
+
+  /* ---- 动态 ---- */
+  .dyn-top, .dyn-side { border-color: rgba(0, 0, 0, 0.08); }
+  .dyn-side-item:hover { background: rgba(0, 0, 0, 0.05); }
+  .dyn-detail { border-left-color: rgba(0, 0, 0, 0.1); }
+  .dd-panel-head { border-bottom-color: rgba(0, 0, 0, 0.07); }
+  .dd-close:hover { background: rgba(0, 0, 0, 0.06); }
+  .dyn-card { border-bottom-color: rgba(0, 0, 0, 0.07); }
+  .dyn-author img, .dyn-live-item img, .dd-item img, .dd-avatar { background: #e3e6ec; }
+  .dyn-live-item:hover { background: rgba(0, 0, 0, 0.05); }
+  .up-badge { background: rgba(0, 0, 0, 0.06); color: #5f6771; }
+  .dyn-more { color: #0088b5; }
+  .dyn-author b.vip-name { color: #e2568d; }
+  .dd-rail { border-left-color: rgba(0, 0, 0, 0.07); }
+  .dd-send input { border-color: rgba(0, 0, 0, 0.12); background: rgba(0, 0, 0, 0.035); }
+  .dd-tabs { border-bottom-color: rgba(0, 0, 0, 0.07); }
+
+  /* ---- 消息 ---- */
+  .msg-tabs { border-bottom-color: rgba(0, 0, 0, 0.08); }
+  .msg-item { border-bottom-color: rgba(0, 0, 0, 0.07); }
+  .msg-item:hover { background: rgba(0, 0, 0, 0.04); }
+  .msg-item .ico { background: #e3e6ec; }
+  .msg-item .faces img, .msg-item .faces span { border-color: #eef0f4; background: #e3e6ec; }
+  .msg-set:hover { background: rgba(0, 0, 0, 0.06); }
+
+  /* 用户小窗 */
+  .user-pop {
+    background: rgba(252, 253, 255, 0.92);
+    border-color: rgba(0, 0, 0, 0.09);
+    box-shadow: 0 16px 40px rgba(30, 40, 60, 0.18);
+  }
+  body.mica .user-pop { background: rgba(252, 253, 255, 0.94); }
+  .pop-head img { background: #e3e6ec; }
+  .pop-stats { border-top-color: rgba(0, 0, 0, 0.08); }
+  .pop-btn { border-color: rgba(0, 0, 0, 0.14); background: rgba(0, 0, 0, 0.03); }
+
+  /* ---- 搜索面板 / 搜索 UP 主卡片 ---- */
+  .search-panel {
+    background: rgba(250, 251, 253, 0.93);
+    border-color: rgba(0, 0, 0, 0.09);
+    box-shadow: 0 22px 54px rgba(30, 40, 60, 0.22);
+  }
+  body.mica .search-panel { background: rgba(250, 251, 253, 0.93); }
+  .sp-chip { background: rgba(0, 0, 0, 0.05); }
+  .sp-chip:hover { background: rgba(0, 0, 0, 0.09); }
+  .sp-hot-item:hover { background: rgba(0, 0, 0, 0.04); }
+  .up-card { border-bottom-color: rgba(0, 0, 0, 0.09); }
+  .upc-avatar { box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.08); }
+
+  /* ---- 收藏夹 chips ---- */
+  .fav-chip {
+    background: rgba(255, 255, 255, 0.62);
+    border-color: rgba(0, 0, 0, 0.1);
+  }
+  .fav-chip:hover { background: rgba(255, 255, 255, 0.9); }
+
+  /* ---- UP 主空间 ---- */
+  .space-banner-shade {
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.18) 0%, rgba(0, 0, 0, 0) 40%, rgba(244, 246, 249, 0.88) 100%);
+  }
+  .space-back { border-color: rgba(0, 0, 0, 0.12); background: rgba(255, 255, 255, 0.66); }
+  .space-back:hover { background: rgba(255, 255, 255, 0.9); }
+  .space-avatar {
+    background: #e3e6ec;
+    border-color: #f6f7fa;
+    box-shadow: 0 8px 22px rgba(30, 40, 60, 0.16);
+  }
+  .sp-stat { border-left-color: rgba(0, 0, 0, 0.1); }
+  .space-follow-btn { color: #e2557f; }
+  .space-follow-btn.on {
+    border-color: rgba(0, 0, 0, 0.12);
+    background: rgba(255, 255, 255, 0.62);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  }
+  .space-follow-btn.on:hover { background: rgba(255, 255, 255, 0.9); }
+  .space-bar { border-top-color: rgba(0, 0, 0, 0.05); border-bottom-color: rgba(0, 0, 0, 0.07); }
+  .space-bar.stuck { background: rgba(250, 251, 253, 0.84); }
+  body.mica .space-bar.stuck { background: rgba(244, 246, 249, calc(var(--mica-veil, .55) * .76)); }
+  .space-search { border-color: rgba(0, 0, 0, 0.1); background: rgba(255, 255, 255, 0.62); }
+  .space-search:focus-within { background: rgba(255, 255, 255, 0.88); }
+  .space-search-clear:hover { background: rgba(0, 0, 0, 0.06); }
+  .sp-season { border-color: rgba(0, 0, 0, 0.08); background: rgba(255, 255, 255, 0.55); }
+  .sp-season:hover { background: rgba(255, 255, 255, 0.82); border-color: rgba(0, 0, 0, 0.14); }
+  .space-empty .se-btn { color: #e2557f; }
+  .space-top {
+    border-color: rgba(0, 0, 0, 0.12);
+    background: rgba(255, 255, 255, 0.72);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 6px 18px rgba(30, 40, 60, 0.14);
+  }
+  .space-top:hover { background: rgba(255, 255, 255, 0.92); }
+  .space-official { color: #b26e16; }
+  .space-official[data-role="2"] { color: #c24d7e; }
+
+  /* ---- Mica 浅色：和深色同一套遮罩公式，换成浅色底 ---- */
+  body.mica { background: rgba(244, 246, 249, 0.012); }
+  body.mica .sidebar {
+    background: rgba(252, 253, 255, calc(var(--mica-veil, .55) * 1.1));
+    border-right-color: rgba(0, 0, 0, 0.09);
+  }
+  body.mica .topbar {
+    background: rgba(247, 248, 251, calc(var(--mica-veil, .55) * .76));
+    border-bottom-color: rgba(0, 0, 0, 0.07);
+  }
+  body.mica .content,
+  body.mica .dyn-page,
+  body.mica .mine-page,
+  body.mica .space-page { background: rgba(244, 246, 249, calc(var(--mica-veil, .55) * .76)); }
+  body.mica .settings-page { background: rgba(244, 246, 249, calc(var(--mica-veil, .55) * .73)); }
+  body.mica .set-group {
+    background: rgba(255, 255, 255, calc(.20 + var(--mica-veil, .55) * .95));
+    border-color: rgba(0, 0, 0, 0.07);
+  }
+  body.mica .set-row { border-top-color: rgba(0, 0, 0, 0.06); }
+  body.mica .set-row select { background: rgba(255, 255, 255, 0.72); border-color: rgba(0, 0, 0, 0.1); }
+  body.mica .card .thumb { background: rgba(230, 233, 238, 0.4); }
+  body.mica .thumb { border-color: rgba(0, 0, 0, 0.06); }
+  body.mica .searchbox,
+  body.mica .icon-btn {
+    background: rgba(255, 255, 255, 0.55);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+  }
+  body.mica .modal-card { background: rgba(252, 253, 255, 0.94); }
+  body.mica .card h3,
+  body.mica .card .foot,
+  body.mica .nav-item,
+  body.mica .tab,
+  body.mica-acrylic .card h3,
+  body.mica-acrylic .card .foot { text-shadow: none; }
+  body.mica .card .foot .dot { color: rgba(0, 0, 0, 0.28); }
+  body.mica .nav-item:hover { background: transparent; }
+}

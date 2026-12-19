@@ -18,6 +18,7 @@ const DEFAULTS = {
   autoplay: false,
   loop: false,
   openInNewWindow: false,
+  theme: 'system', // system=跟随 Windows 外观 | light | dark
   mica: true,
   micaV2: true,
   micaMode: 'strong', // strong=Mica Alt(着色强，对标 Word) | mica=标准(很淡) | acrylic=实时磨砂

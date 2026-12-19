@@ -95,3 +95,18 @@
 - 上传方式：WorkBuddy GitHub 连接器 create_repository 返回 403（Resource not accessible by integration），本机 git 到 github.com 也 CONNECT 502；改走 api.github.com REST（Git Data API）：先用 Contents API PUT `.gitignore` 初始化（空仓库调 `/git/blobs` 会 409），再批量建 blob（base64，返回 sha 与本地 blob 逐个一致）+ tree + commit + ref。远端 main 为快照提交加 package.json 口号提交，不是本地完整 36 条历史（本地历史仍在）
 - Release v1.0.0：标题 `BiliFlow v1.0.0`，正文为亮点/功能/下载/说明四段；附件 `BiliFlow-Setup-1.0.0.exe`（107012258 B）与 `BiliFlow-Portable-1.0.0-win32-x64.zip`（143323369 B）均 state=uploaded
 - 上传坑：>100MB 用 curl 上传要加 `-H "Expect:"` 去掉 100-continue，否则 zip 传到 ~120MB 连接被重置；失败的半截附件 state=starter，需 DELETE /releases/assets/{id} 后再重传
+
+## 2026-12-19 20:35 · WorkBuddy（DeepSeek-V4.1-Flash）
+- Topics：bilibili、bilibili-client、electron、mica、windows-11（PUT /repos/.../topics 200）
+- 新功能「主题」：设置 → 外观 → 主题（`#themeSelect`：深色 / 浅色 / 适应系统，默认 system）；`store.js` DEFAULTS 加 `theme: 'system'`；主进程 `nativeTheme.themeSource = effectiveTheme()`（建窗前设置），`settings:patch` 含 theme 时 applyThemeToNative，`nativeTheme.on('updated')` 同步 `setTitleBarOverlay` 按钮色（深 #c9cdd3 / 浅 #3a3d43）与非 Mica 窗口底色（#151619 / #eef0f4）；`--theme=light|dark|system` 只做本次运行调试覆盖、不落盘
+- 浅色适配：`src/styles.css` 末尾新增 `@media (prefers-color-scheme: light)` 大段覆盖（:root 变量、侧栏/顶栏/搜索/卡片占位/弹窗/Toast/设置/自定义下拉/我的/动态/详情/消息/用户小窗/搜索面板/收藏 chips/空间/滚动条；Mica 遮罩换浅色底沿用 `--mica-veil` 同一套公式）；播放页 `.vplayer/.vp-*` 与右侧信息栏暗色玻璃保持不变
+- 修一个既有暗坑：`enhanceSelects` 自建按钮文字仅 change 时更新，程序化 `select.value` 不触发 → 新主题默认第 3 项会显示成「深色」；改为给 select 挂 `__syncLabel()`，在 `loadSettingsForm` / `syncMicaStrengthUi` 里刷新
+- 验证：真实屏幕截图走查浅色 首页/设置/搜索面板/动态/动态详情/我的/用户小窗/UP 空间 均清晰；经真实 `#themeSelect change` 走 浅色→深色→适应系统：`matchMedia light`、body 背景/文字色、下拉按钮文字全部正确，恢复 system 后（OS 深色）回深色；临时脚本与 chk 截图已删
+- 按新版本号规则（新功能 +0.1.0）升 1.1.0：package.json / package-lock / src/index.html about-foot / scripts/pack.js / README（badge、下载文件名、页脚、功能清单加主题一行）/ PRODUCT-OVERVIEW；安装包 1.1.0 尚未重打、GitHub 仍为 v1.0.0，待用户试用确认后再打包发布
+
+## 2026-12-19 20:50 · WorkBuddy（DeepSeek-V4.1-Flash）
+- 自动更新 `electron/updater.js`（不依赖 electron-updater / 签名）：启动 2.6s 查 `/releases/latest`，`isNewer` 按 major.minor.patch 数值比较；有新版弹 Windows 通知「发现新版本 BiliFlow vX」→ 点击后台下载（API 资产地址 `api.github.com/.../releases/assets/{id}` + `Accept: application/octet-stream`，跟 302 到 `release-assets.githubusercontent.com`）→ 临时目录 `%TEMP%/BiliFlow-Update/`，`.part` + 大小 / sha256（asset.digest）校验 → 弹「下载完成」→ 点击 `spawn(setup, ['/S','--updated','--force-run'])`，0.5s 后 `app.quit()`；NSIS 在 `${isUpdated}` 等进程退出 / 必要时结束，`${isForceRun} && ${Silent}` 时自动重启新版；下载进度走任务栏 `setProgressBar`；失败通知点击重试；已缓存且校验通过的安装包二次启动直接提示就绪；`BILIFLOW_UPDATE_API_BASE` 仅用于测试假服务
+- 验证：1) 真 API：Electron 主进程 fetch 可达，1.1.0 对比远端 v1.0.0 判定已最新；2) 本地假 Release（v9.9.0 / 2.5MB 随机 exe）全链路：版本比较 6/6、通知创建、模拟点击 → 下载 → sha256+大小校验 → 完成通知 → 篡改副本被拒 → 缓存命中不重下；临时脚本已删
+- 打包：`release/BiliFlow-Setup-1.1.0.exe`（107,018,052 B，sha256 57def37bf0ca108febe945305e97ecb2a9b655d582e69dce09315bb1eb4c8b35）；`release/BiliFlow-Portable-1.1.0-win32-x64.zip`（143,330,839 B，sha256 a2ca6b31941e7d7773cf180adee4be2f1f3d01bde5d5fcb2d2e96344187052a9，`Compress-Archive` 由 win-unpacked 生成）
+- 用户本机安装版：`D:\SYSTEM\BiliVertical-Lite\BiliFlow`（注册表 `HKCU\Software\8123eea5-0b2d-5330-a9ca-9c157068ce89` InstallLocation）；用 `/S --updated --force-run` 静默覆盖更新成功：exe ProductVersion 1.1.0.0、卸载项 DisplayVersion 1.1.0、`resources/app.asar` 2,275,789 B 含 `updater.js` / `themeSelect`，且安装器自动拉起 `BiliFlow.exe --updated`（4 个进程）。注意 `--force-run` 需要 `Start-Process -Wait` 才等待安装完成（PowerShell 直接 `& exe` 对 GUI 程序不等待）
+- 约定：以后每次发版打包后，自动静默更新该安装目录，用户无需手动跑命令

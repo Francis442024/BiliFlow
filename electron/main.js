@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, shell, dialog, session, clipboard, Notification } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, session, clipboard, Notification, nativeTheme } = require('electron');
 const path = require('path');
 const os = require('os');
 
@@ -26,17 +26,58 @@ function materialKind() {
   return 'tabbed'; // 默认 strong
 }
 
+const THEMES = new Set(['system', 'light', 'dark']);
+// --theme=light|dark|system：仅本次运行调试用，不写入设置
+let themeOverride = null;
+
+function effectiveTheme() {
+  if (themeOverride) return themeOverride;
+  const t = store.settings.theme;
+  return THEMES.has(t) ? t : 'system';
+}
+
+function isDarkUi() {
+  return nativeTheme.shouldUseDarkColors;
+}
+
+function titleBarColors() {
+  return {
+    color: 'rgba(0,0,0,0)',
+    symbolColor: isDarkUi() ? '#c9cdd3' : '#3a3d43',
+    height: 38,
+  };
+}
+
 function windowChrome() {
   const mica = Boolean(store.settings.mica) && supportsMica();
   return {
     mica,
-    backgroundColor: mica ? '#00000000' : '#151619',
+    // 关闭 Mica 时窗口底色也跟随深浅色，避免浅色界面配一块深色底板
+    backgroundColor: mica ? '#00000000' : (isDarkUi() ? '#151619' : '#eef0f4'),
     backgroundMaterial: mica ? materialKind() : 'none',
-    titleBarOverlay: { color: 'rgba(0,0,0,0)', symbolColor: '#c9cdd3', height: 38 },
+    titleBarOverlay: titleBarColors(),
   };
+}
+
+/** 把主题切到 Electron 原生层：prefers-color-scheme、窗口边框与标题栏按钮跟着变 */
+function applyThemeToNative() {
+  nativeTheme.themeSource = effectiveTheme();
+  syncWindowTheme();
+}
+
+function syncWindowTheme() {
+  const overlay = titleBarColors();
+  for (const w of BrowserWindow.getAllWindows()) {
+    if (!w || w.isDestroyed()) continue;
+    try { w.setTitleBarOverlay(overlay); } catch { /* 旧系统忽略 */ }
+  }
+  if (win && !win.isDestroyed() && !store.settings.mica) {
+    try { win.setBackgroundColor(isDarkUi() ? '#151619' : '#eef0f4'); } catch { /* ignore */ }
+  }
 }
 const store = require('./store');
 const bili = require('./bili');
+const updater = require('./updater');
 
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 app.commandLine.appendSwitch('disable-features', 'HardwareMediaKeyHandling');
@@ -102,6 +143,7 @@ function createWindow() {
     return { action: 'deny' };
   });
 
+  updater.setWindow(win);
   if (process.argv.includes('--dev')) win.webContents.openDevTools({ mode: 'detach' });
   if (process.argv.includes('--shot')) captureAndQuit();
   win.on('closed', () => { win = null; });
@@ -1405,9 +1447,9 @@ function registerIpc() {
         appliedKind = use ? 'mica' : 'none';
         try { win.setBackgroundMaterial(appliedKind); } catch { /* 旧系统忽略 */ }
       }
-      win.setBackgroundColor(use ? '#00000000' : '#151619');
+      win.setBackgroundColor(use ? '#00000000' : (isDarkUi() ? '#151619' : '#eef0f4'));
       try {
-        win.setTitleBarOverlay({ color: 'rgba(0,0,0,0)', symbolColor: '#c9cdd3', height: 38 });
+        win.setTitleBarOverlay(titleBarColors());
       } catch { /* 旧系统忽略 */ }
     }
     if (win) win.__appliedMaterial = appliedKind;
@@ -1451,6 +1493,7 @@ function registerIpc() {
   ipcMain.handle('settings:get', () => ({ ...store.settings, profile: store.profile }));
   ipcMain.handle('settings:patch', (e, patch) => {
     store.patchSettings(patch || {});
+    if (patch && Object.prototype.hasOwnProperty.call(patch, 'theme')) applyThemeToNative();
     return { ...store.settings };
   });
   ipcMain.handle('openExternal', (e, url) => {
@@ -1488,6 +1531,12 @@ app.whenReady().then(async () => {
   store.init();
   sanitizeUserData();
 
+  const themeArg = (process.argv.find((a) => a.startsWith('--theme=')) || '').slice('--theme='.length);
+  if (THEMES.has(themeArg)) themeOverride = themeArg;
+  // 必须在建窗之前设置：窗口材质、标题栏按钮、prefers-color-scheme 都读它
+  nativeTheme.themeSource = effectiveTheme();
+  nativeTheme.on('updated', () => syncWindowTheme());
+
   // B 站视频 CDN 会校验来源，媒体请求统一补上 Referer
   const mediaFilter = {
     urls: [
@@ -1519,6 +1568,7 @@ app.whenReady().then(async () => {
   // init 不阻塞窗口创建（锁屏/断网时 buvid 请求可能很慢）
   bili.init().catch(() => {});
   createWindow();
+  updater.init(win);
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });

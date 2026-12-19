@@ -152,6 +152,8 @@
       const label = document.createElement('span');
       label.className = 'sel-label';
       label.textContent = (sel.options[sel.selectedIndex] || {}).textContent || '';
+      // 程序化改 select.value 不会触发 change，靠它手动刷新按钮文字
+      sel.__syncLabel = () => { label.textContent = (sel.options[sel.selectedIndex] || {}).textContent || ''; };
       const arrow = document.createElement('span');
       arrow.className = 'sel-arrow';
       arrow.innerHTML = arrowSvg;
@@ -3768,6 +3770,7 @@
     $('#autoplaySelect').checked = Boolean(s.autoplay);
     $('#loopSelect').checked = Boolean(s.loop);
     $('#newWindowSelect').checked = Boolean(s.openInNewWindow);
+    $('#themeSelect').value = ['dark', 'light', 'system'].includes(s.theme) ? s.theme : 'system';
     $('#micaSelect').checked = Boolean(s.mica);
 
     try {
@@ -3778,6 +3781,7 @@
     }
     $('#micaSelect').disabled = !state.micaSupported;
     $('#micaNote').hidden = state.micaSupported;
+    $$('.set-row select').forEach((sel) => { if (sel.__syncLabel) sel.__syncLabel(); });
     syncMicaStrengthUi();
   }
 
@@ -3793,7 +3797,10 @@
     const row = $('#micaStrengthRow');
     if (row) row.classList.toggle('disabled', off);
     const modeSel = $('#micaMode');
-    if (modeSel) modeSel.value = state.settings.micaMode || 'strong';
+    if (modeSel) {
+      modeSel.value = state.settings.micaMode || 'strong';
+      if (modeSel.__syncLabel) modeSel.__syncLabel();
+    }
     const modeRow = $('#micaModeRow');
     if (modeRow) modeRow.classList.toggle('disabled', off);
   }
@@ -4623,6 +4630,16 @@
   $('#autoplaySelect').onchange = (e) => patch({ autoplay: e.target.checked });
   $('#loopSelect').onchange = (e) => patch({ loop: e.target.checked });
   $('#newWindowSelect').onchange = (e) => patch({ openInNewWindow: e.target.checked });
+  $('#themeSelect').onchange = async (e) => {
+    const theme = ['dark', 'light', 'system'].includes(e.target.value) ? e.target.value : 'system';
+    state.settings.theme = theme;
+    try {
+      await patch({ theme });
+      toast(theme === 'dark' ? '已切到深色主题' : theme === 'light' ? '已切到浅色主题' : '主题跟随系统外观');
+    } catch {
+      toast('切换主题失败');
+    }
+  };
   $('#micaSelect').onchange = async (e) => {
     const on = e.target.checked;
     try {
