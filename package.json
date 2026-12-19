@@ -1,0 +1,21 @@
+{
+  "name": "bili-vertical",
+  "version": "1.0.0",
+  "private": true,
+  "description": "手机推荐算法 + 动态/收藏/消息，B 站客户端的桌面补充",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "node scripts/start.js",
+    "dev": "node scripts/start.js --dev",
+    "shot": "node scripts/start.js --shot",
+    "pack": "node scripts/pack.js",
+    "dist": "electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "41.2.1",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  }
+}

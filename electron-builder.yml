@@ -1,0 +1,44 @@
+appId: com.biliflow.app
+productName: BiliFlow
+copyright: Copyright © 2026 弗朗斯乔 (Francis)
+
+directories:
+  output: release
+  buildResources: assets
+
+files:
+  - electron/**/*
+  - src/**/*
+  - assets/icon.png
+  - assets/icon.ico
+  - assets/author.jpg
+  - package.json
+
+asar: true
+npmRebuild: false
+electronDist: node_modules/electron/dist
+
+win:
+  icon: assets/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+  artifactName: BiliFlow-Setup-${version}.${ext}
+  requestedExecutionLevel: asInvoker
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: BiliFlow
+  uninstallDisplayName: BiliFlow
+  installerIcon: assets/icon.ico
+  uninstallerIcon: assets/icon.ico
+  installerHeaderIcon: assets/icon.ico
+  deleteAppDataOnUninstall: false
+  runAfterFinish: true
+  artifactName: BiliFlow-Setup-${version}.${ext}

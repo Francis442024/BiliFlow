@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; img-src 'self' file: https: data:; media-src https: http: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src https:;" />
+  <title>Bili Vertical</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="titlebar"></div>
+
+  <div class="shell">
+    <!-- 左侧竖栏（对齐 B 站客户端） -->
+    <aside class="sidebar">
+      <nav class="nav" id="nav">
+        <button class="nav-item active" data-view="recommend">
+          <svg viewBox="0 0 24 24"><rect x="5.6" y="4.4" width="12.8" height="15.2" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.4 8.9 14.6 11.6l-4.2 2.7z" fill="currentColor"/><rect x="8.2" y="16.2" width="7.6" height="1.5" rx="0.75" fill="currentColor" opacity="0.72"/></svg>
+          <span>首页</span>
+        </button>
+        <button class="nav-item" data-view="dynamic">
+          <svg viewBox="0 0 24 24"><path d="M3.4 12h3.3l2.2-5.4 3.5 10.8 2.2-5.4h5.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>动态</span>
+        </button>
+        <button class="nav-item" data-view="mine">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.3 19.6c.65-3.6 3.3-5.4 6.7-5.4s6.05 1.8 6.7 5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>我的</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <button class="account" id="accountBtn" title="账号">
+          <img id="accountAvatar" alt="" hidden />
+          <div class="account-placeholder" id="accountPlaceholder">
+            <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="8.5" r="3.3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.3 19.6c.65-3.6 3.3-5.4 6.7-5.4s6.05 1.8 6.7 5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </div>
+        </button>
+        <button class="side-ico" id="settingsBtn" title="设置">
+          <svg viewBox="0 0 24 24" width="19" height="19"><path d="M3.8 8.4h6M14.2 8.4h6M3.8 15.6h10M18.2 15.6h2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="8.4" r="2.1" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="16" cy="15.6" r="2.1" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- 顶栏（B站网页版样式） -->
+      <header class="topbar">
+        <a class="logo" href="#" id="logoBtn">
+          <svg viewBox="0 0 64 26" width="78" height="30" aria-label="bilibili">
+            <text x="0" y="19" font-family="Trebuchet MS, Segoe UI, sans-serif" font-size="21" font-weight="700" letter-spacing="-0.6" fill="#fb7299">bilibili</text>
+          </svg>
+        </a>
+
+        <nav class="tabs" id="tabs">
+          <button class="tab active" data-view="recommend">推荐</button>
+          <button class="tab" data-view="popular">热门</button>
+        </nav>
+
+        <div class="topbar-right">
+          <form class="searchbox" id="searchForm">
+            <input id="searchInput" type="text" placeholder="搜索视频，或粘贴 B 站链接直接播放" autocomplete="off" />
+            <button type="submit" class="search-go" title="搜索">
+              <svg viewBox="0 0 24 24" width="17" height="17"><circle cx="10.5" cy="10.5" r="6.2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m15.4 15.4 4.2 4.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+            </button>
+          </form>
+
+          <div class="search-panel" id="searchPanel" hidden>
+            <div class="sp-sec" id="spHistorySec">
+              <div class="sp-head"><b>搜索历史</b><button class="sp-clear" id="spClear">清空</button></div>
+              <div class="sp-chips" id="spHistory"></div>
+            </div>
+            <div class="sp-sec">
+              <div class="sp-head"><b>热搜</b></div>
+              <div class="sp-hot" id="spHot"></div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <section class="content" id="content">
+        <div class="up-card" id="upCard" hidden></div>
+        <div class="grid" id="grid"></div>
+        <div class="empty" id="empty" hidden></div>
+        <div class="loader" id="loader" hidden><span></span></div>
+      </section>
+      <section class="settings-page" id="settingsPage" hidden>
+        <div class="set-cols">
+        <div class="set-left">
+          <h1 class="set-title">设置</h1>
+
+          <div class="set-group">
+            <h2>播放</h2>
+            <label class="set-row">
+              <div class="set-label"><b>播放布局</b><span>竖屏是手机同款，剧场是左画面右信息栏</span></div>
+              <select id="layoutSelect">
+                <option value="theater">剧场（左画面 + 右信息栏）</option>
+                <option value="vertical">竖屏（手机同款）</option>
+              </select>
+            </label>
+            <label class="set-row">
+              <div class="set-label"><b>视频背景</b><span>画面外的区域怎么填充</span></div>
+              <select id="bgSelect">
+                <option value="blur">模糊延伸</option>
+                <option value="black">纯黑</option>
+              </select>
+            </label>
+            <label class="set-row">
+              <div class="set-label"><b>切换按钮</b><span>上一条 / 下一条控件的位置</span></div>
+              <select id="switchSelect">
+                <option value="left">视频左侧</option>
+                <option value="right">视频右侧</option>
+                <option value="simple">简洁（信息区）</option>
+              </select>
+            </label>
+            <label class="set-row">
+              <div class="set-label"><b>切换动画</b><span>刷下一条时的过渡</span></div>
+              <select id="animSelect">
+                <option value="slide">上滑（手机 App 同款）</option>
+                <option value="fade">淡入上浮</option>
+              </select>
+            </label>
+            <label class="set-row">
+              <div class="set-label"><b>画面填充</b><span>完整显示还是裁切铺满</span></div>
+              <select id="fitSelect">
+                <option value="contain">适应（完整画面）</option>
+                <option value="cover">铺满（裁切黑边）</option>
+              </select>
+            </label>
+            <label class="set-row">
+              <div class="set-label"><b>画质上限</b><span>实际可用画质取决于账号权限</span></div>
+              <select id="qnSelect">
+                <option value="120">4K（需大会员）</option>
+                <option value="116">1080P60</option>
+                <option value="112">1080P+（需大会员）</option>
+                <option value="80">1080P</option>
+                <option value="64">720P</option>
+                <option value="32">480P</option>
+              </select>
+            </label>
+            <label class="set-row">
+              <div class="set-label"><b>自动连播</b><span>播完自动切下一条</span></div>
+              <input type="checkbox" id="autoplaySelect" />
+            </label>
+            <label class="set-row">
+              <div class="set-label"><b>单条循环</b><span>当前视频播完从头再放</span></div>
+              <input type="checkbox" id="loopSelect" />
+            </label>
+            <label class="set-row">
+              <div class="set-label"><b>显示弹幕</b><span>播放时叠加滚动弹幕</span></div>
+              <input type="checkbox" id="dmSelect" />
+            </label>
+            <label class="set-row">
+              <div class="set-label"><b>上报播放进度</b><span>让手机端算法知道你看到哪</span></div>
+              <input type="checkbox" id="reportSelect" />
+            </label>
+          </div>
+
+          <div class="set-group">
+            <h2>外观</h2>
+            <label class="set-row">
+              <div class="set-label"><b>窗口磨砂透明</b><span>Windows 11 的 Mica 材质，窗口背景跟着桌面壁纸</span></div>
+              <input type="checkbox" id="micaSelect" />
+            </label>
+            <label class="set-row" id="micaModeRow">
+              <div class="set-label"><b>材质类型</b><span>强着色 = Mica Alt，和 Word 一样明显；标准 Mica 在深色主题下很淡</span></div>
+              <select id="micaMode">
+                <option value="strong">强着色（推荐）</option>
+                <option value="mica">标准 Mica</option>
+                <option value="acrylic">亚克力磨砂</option>
+              </select>
+            </label>
+            <label class="set-row" id="micaStrengthRow">
+              <div class="set-label"><b>壁纸透出强度</b><span>调高壁纸更明显，调低文字更清晰</span></div>
+              <div class="set-slider">
+                <input type="range" id="micaStrength" min="0" max="100" step="5" />
+                <em id="micaStrengthVal">80</em>
+              </div>
+            </label>
+            <p class="set-note" id="micaNote" hidden>当前系统不支持 Mica（需要 Windows 11 22H2 及以上）。</p>
+          </div>
+
+          <div class="set-group">
+            <h2>窗口</h2>
+            <label class="set-row">
+              <div class="set-label"><b>播放时新开窗口</b><span>关闭时在主页窗口直接播放（默认）</span></div>
+              <input type="checkbox" id="newWindowSelect" />
+            </label>
+          </div>
+
+          <div class="set-group">
+            <h2>快捷键</h2>
+            <div class="keys">
+              <div><kbd>↑</kbd><kbd>↓</kbd><span>上一条 / 下一条</span></div>
+              <div><kbd>滚轮</kbd><span>上一条 / 下一条</span></div>
+              <div><kbd>Shift</kbd>+<kbd>↑</kbd><kbd>↓</kbd><span>音量</span></div>
+              <div><kbd>←</kbd><kbd>→</kbd><span>快退 / 快进 5 秒</span></div>
+              <div><kbd>空格</kbd><span>播放 / 暂停</span></div>
+              <div><kbd>0</kbd>–<kbd>9</kbd><span>跳到 0%–90%</span></div>
+              <div><kbd>[</kbd><kbd>]</kbd><span>减速 / 加速</span></div>
+              <div><kbd>M</kbd><span>静音</span></div>
+              <div><kbd>L</kbd><span>点赞</span></div>
+              <div><kbd>C</kbd><span>投币</span></div>
+              <div><kbd>D</kbd><span>收藏</span></div>
+              <div><kbd>F</kbd><span>全屏</span></div>
+              <div><kbd>W</kbd><span>网页全屏（隐藏信息栏）</span></div>
+              <div><kbd>T</kbd><span>剧场布局开关</span></div>
+              <div><kbd>P</kbd><span>画中画</span></div>
+              <div><kbd>S</kbd><span>截图保存</span></div>
+              <div><kbd>A</kbd><span>自动连播开关</span></div>
+              <div><kbd>R</kbd><span>刷新列表（主页）</span></div>
+              <div><kbd>/</kbd><span>搜索（主页）</span></div>
+              <div><kbd>Esc</kbd><span>退出全屏 / 播放器</span></div>
+            </div>
+          </div>
+
+          <div class="set-group">
+            <h2>账号</h2>
+            <div class="set-row">
+              <div class="set-label"><b>登录状态</b><span>退出后推荐流会退化成通用推荐</span></div>
+              <button class="set-btn danger" id="logoutBtn">退出登录</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="set-about">
+          <div class="about-head">
+            <img class="about-logo" src="../assets/icon.png" alt="BiliFlow" />
+            <h2 class="about-name">BiliFlow</h2>
+          </div>
+          <p class="about-desc">最适合 Windows 11 的全局 Mica 效果的移动端算法的 B 站客户端，起到一个为原本客户端的补充作用，方便用户在 PC 上看短视频推荐流。内存占用比哔哩哔哩官方低了超 50%！整体美观至极。很多地方对 B 站原版的客户端做了很多优化，所有操作尽在一个平面，同时看更多动态，更好的空间利用，更好的动画！更好的 Windows 11 风格！</p>
+          <p class="about-desc">虽然重度使用 AI 制作，但是还是花费了作者很多很多时间的呀，费了作者很多时间，是真的作者倾注了真心制作的，希望能做到最好。因为用不起贵的模型，所以很多地方要一轮一轮修改、一点一点改，真的是作者的第一个真正有用的软件了！请多多指教，麻烦给个 Star 谢谢！！！</p>
+          <div class="about-links">
+            <button class="about-link" data-url="__soon__" title="官网">
+              <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.4 12h17.2M12 3.4c2.4 2.4 3.6 5.3 3.6 8.6s-1.2 6.2-3.6 8.6c-2.4-2.4-3.6-5.3-3.6-8.6S9.6 5.8 12 3.4z" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+            </button>
+            <button class="about-link" data-url="https://github.com/Francis442024/BiliFlow" title="GitHub">
+              <svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 2C6.48 2 2 6.48 2 12c0 4.42 2.87 8.17 6.84 9.5.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02A9.56 9.56 0 0 1 12 6.8c.85 0 1.71.11 2.51.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10.01 10.01 0 0 0 22 12c0-5.52-4.48-10-10-10z" fill="currentColor"/></svg>
+            </button>
+          </div>
+          <div class="about-foot">BiliFlow v1.0.0 · MIT License</div>
+
+          <div class="about-sep"></div>
+
+          <div class="about-head">
+            <img class="about-logo about-avatar" src="../assets/author.jpg" alt="弗朗斯乔" />
+            <h2 class="about-name">弗朗斯乔</h2>
+          </div>
+          <p class="about-desc">致敬每一位逐梦前行的少年，要做就做点和别人不一样的事情！<br><br>我是一位初二在读中学生，用课余时间喜欢弄些这些，非专业的，如果有做的不好的请立刻指正！本人学业紧张发的消息可能没有那么快回。之所以做这个是因为很多时候想在电脑上看我手机上的视频但是安卓模拟器不好用没有优化，加上 B 站的原版的客户端很多我不喜欢的地方，加上现在 AI 发达就做了出来，希望大家能喜欢！</p>
+          <p class="about-desc about-bug">BUG 反馈：<span class="about-mail" id="aboutMail" title="点击复制">Francis_442024@outlook.com</span></p>
+          <div class="about-links">
+            <button class="about-link" data-url="https://space.bilibili.com/3546640182937749?spm_id_from=333.1007.0.0" title="B站">
+              <svg viewBox="0 0 24 24" width="16" height="16"><rect x="3.2" y="6.6" width="17.6" height="13.2" rx="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M7.6 3.2 10.2 6.6M16.4 3.2 13.8 6.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="9.4" cy="13.2" r="1" fill="currentColor"/><circle cx="14.6" cy="13.2" r="1" fill="currentColor"/></svg>
+            </button>
+            <button class="about-link" data-url="https://github.com/Francis442024" title="GitHub">
+              <svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 2C6.48 2 2 6.48 2 12c0 4.42 2.87 8.17 6.84 9.5.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02A9.56 9.56 0 0 1 12 6.8c.85 0 1.71.11 2.51.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10.01 10.01 0 0 0 22 12c0-5.52-4.48-10-10-10z" fill="currentColor"/></svg>
+            </button>
+          </div>
+        </aside>
+      </div>
+      </section>
+      <!-- 我的 -->
+      <section class="mine-page" id="minePage" hidden>
+        <div class="mine-head">
+          <div class="mine-user">
+            <img class="mine-avatar" id="mineAvatar" alt="" />
+            <div class="mine-user-info">
+              <div class="mine-name-row">
+                <b id="mineName">未登录</b>
+                <span class="lv-tag" id="mineLevel" hidden></span>
+                <span class="vip-tag" id="mineVip" hidden>年度大会员</span>
+              </div>
+              <div class="mine-meta"><span>B币：0</span><span>硬币：<b id="mineCoin">-</b></span></div>
+            </div>
+          </div>
+          <div class="mine-stats">
+            <div><b id="mineDynamic">0</b><span>动态</span></div>
+            <div><b id="mineFollowing">0</b><span>关注</span></div>
+            <div><b id="mineFollower">0</b><span>粉丝</span></div>
+            <button class="mine-space" id="mineSpace">空间 <span>›</span></button>
+          </div>
+          <div class="mine-vip-card">
+            <b>我的大会员</b>
+            <span>热播内容看不停 ›</span>
+          </div>
+        </div>
+
+        <div class="mine-tabs" id="mineTabs">
+          <button class="active" data-tab="history">历史记录</button>
+          <button data-tab="offline">离线缓存</button>
+          <button data-tab="fav">我的收藏</button>
+          <button data-tab="later">稍后再看</button>
+          <div class="mine-search">
+            <input id="mineSearch" placeholder="搜索你的历史记录" autocomplete="off" />
+            <svg viewBox="0 0 24 24" width="15" height="15"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m15.2 15.2 4 4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+        <div class="mine-body" id="mineBody"></div>
+      </section>
+
+      <!-- 空间主页 -->
+      <section class="space-page" id="spacePage" hidden>
+        <div class="space-scroll" id="spaceScroll">
+          <div class="space-banner" id="spaceBanner">
+            <img id="spaceBannerImg" alt="" />
+            <div class="space-banner-shade"></div>
+            <button class="space-back" id="spaceBack" title="返回">←</button>
+          </div>
+
+          <div class="space-profile">
+            <div class="space-avatar-wrap">
+              <img class="space-avatar" id="spaceAvatar" alt="" />
+              <img class="space-pendant" id="spacePendant" alt="" hidden />
+            </div>
+            <div class="space-info">
+              <div class="space-name-row">
+                <b id="spaceName"></b>
+                <span class="space-sex" id="spaceSex" hidden></span>
+                <span class="lv-tag" id="spaceLevel" hidden>LV1</span>
+                <span class="vip-tag" id="spaceVip" hidden>大会员</span>
+              </div>
+              <button class="space-official" id="spaceOfficial" hidden>
+                <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 2.6l2.2 1.6 2.7-.3 1 2.5 2.4 1.2-.4 2.7 1.6 2.2-1.6 2.2.4 2.7-2.4 1.2-1 2.5-2.7-.3-2.2 1.6-2.2-1.6-2.7.3-1-2.5-2.4-1.2.4-2.7L2.5 12.5 4.1 10.3l-.4-2.7 2.4-1.2 1-2.5 2.7.3z" fill="currentColor"/><path d="M8.6 12.4l2.2 2.2 4.6-4.6" fill="none" stroke="#151619" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span id="spaceOfficialText"></span>
+              </button>
+              <div class="space-sign" id="spaceSign"></div>
+              <div class="space-meta"><span id="spaceUid"></span></div>
+            </div>
+            <div class="space-stats" id="spaceStats">
+              <div class="sp-stat"><b id="spaceStatFollowing">-</b><span>关注</span></div>
+              <div class="sp-stat"><b id="spaceStatFollower">-</b><span>粉丝</span></div>
+              <div class="sp-stat"><b id="spaceStatLikes">-</b><span>获赞</span></div>
+            </div>
+            <div class="space-actions">
+              <button class="space-follow-btn" id="spaceFollowBtn" hidden>关注</button>
+            </div>
+          </div>
+
+          <div class="space-bar" id="spaceBar">
+            <div class="space-tabs" id="spaceTabs">
+              <button data-tab="dynamic">动态</button>
+              <button data-tab="video" class="active">投稿</button>
+              <button data-tab="season" id="spaceSeasonTab">合集和系列</button>
+            </div>
+            <form class="space-search" id="spaceSearchForm">
+              <input id="spaceSearchInput" placeholder="搜索投稿视频" autocomplete="off" />
+              <button type="button" class="space-search-clear" id="spaceSearchClear" title="清除" hidden>×</button>
+              <button type="submit" class="space-search-go" title="搜索">
+                <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="10.5" cy="10.5" r="6.2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m15.4 15.4 4.2 4.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+              </button>
+            </form>
+          </div>
+
+          <div class="space-toolbar" id="spaceToolbar">
+            <div class="space-sorts" id="spaceSorts">
+              <button data-order="pubdate" class="active">最新发布</button>
+              <button data-order="click">最多播放</button>
+              <button data-order="stow">最多收藏</button>
+            </div>
+            <span class="space-count" id="spaceCount"></span>
+            <button class="space-playall" id="spacePlayAll">
+              <svg viewBox="0 0 24 24" width="15" height="15"><path d="M8 5.6v12.8L18.4 12z" fill="currentColor"/></svg>播放全部
+            </button>
+          </div>
+
+          <div class="space-body">
+            <div class="space-videos" id="spaceVideos"></div>
+            <div class="space-dyns" id="spaceDyns" hidden></div>
+            <div class="space-seasons" id="spaceSeasons" hidden></div>
+            <div class="space-season-sub" id="spaceSeasonSub" hidden>
+              <div class="sp-sub-head">
+                <button class="sp-sub-back" id="spaceSeasonBack">← 全部合集</button>
+                <b id="seasonTitle"></b>
+                <p id="seasonMeta"></p>
+              </div>
+              <div class="space-toolbar">
+                <span class="space-count" id="seasonCount"></span>
+                <button class="space-playall" id="seasonPlayAll">
+                  <svg viewBox="0 0 24 24" width="15" height="15"><path d="M8 5.6v12.8L18.4 12z" fill="currentColor"/></svg>播放全部
+                </button>
+              </div>
+              <div class="space-videos" id="spaceSeasonVideos"></div>
+            </div>
+          </div>
+          <div class="space-more" id="spaceMore" hidden></div>
+        </div>
+        <button class="space-top" id="spaceTop" title="回到顶部" hidden>
+          <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 18.5V6.2M6.8 11.2 12 6l5.2 5.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </section>
+      <section class="dyn-page" id="dynPage" hidden>
+        <div class="dyn-top">
+          <div class="dyn-tabs" id="dynTabs">
+            <button class="active" data-type="all">综合</button>
+            <button data-type="video">视频</button>
+          </div>
+        </div>
+        <div class="dyn-main" id="dynMain">
+          <aside class="dyn-side" id="dynSide"></aside>
+          <div class="dyn-feed" id="dynFeed"></div>
+          <aside class="dyn-detail" id="dynDetailPanel" hidden>
+            <header class="dd-panel-head">
+              <span>动态详情</span>
+              <button class="dd-close" id="ddClose">×</button>
+            </header>
+            <div class="dd-panel-row">
+              <div class="dd-panel-scroll">
+                <div class="dd-head">
+                  <img class="dd-avatar" id="ddAvatar" alt="" />
+                  <div class="dd-who">
+                    <b id="ddName"></b>
+                    <span id="ddTime"></span>
+                  </div>
+                </div>
+                <div class="dd-text" id="ddText"></div>
+                <div class="dd-media" id="ddMedia"></div>
+                <div class="dd-panel" id="ddPanelComment">
+                  <div class="dd-send">
+                    <input id="ddInput" type="text" placeholder="发一条友善的评论" maxlength="1000" />
+                    <button id="ddSend">发送</button>
+                  </div>
+                  <div class="dd-list" id="ddList"></div>
+                </div>
+              </div>
+              <div class="dd-rail">
+                <button class="dd-act" id="ddLike" title="点赞">
+                  <svg viewBox="0 0 24 24" width="22" height="22"><path d="M7 20.4V9.8l4.5-6.2c.9-1.2 2.8-.5 2.6 1l-.3 4.1h4.7c1.4 0 2.4 1.3 2.1 2.7l-1.3 6.4a2.6 2.6 0 0 1-2.5 2.1H7Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M7 9.8H3.9v10.6H7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+                  <em id="ddLikeCount">0</em>
+                </button>
+                <button class="dd-act" id="ddShare" title="转发">
+                  <svg viewBox="0 0 24 24" width="22" height="22"><path d="M13.4 4.6 20.4 11.2l-7 6.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.6 11.2H10.6c-3.8 0-6.6 2.6-6.6 6.2v1.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  <em id="ddShareCount">0</em>
+                </button>
+                <button class="dd-act" id="ddCmt" title="评论">
+                  <svg viewBox="0 0 24 24" width="22" height="22"><path d="M4.4 5.6h15.2a1.4 1.4 0 0 1 1.4 1.4v8.6a1.4 1.4 0 0 1-1.4 1.4H11l-4.3 3.4v-3.4H4.4A1.4 1.4 0 0 1 3 15.6V7a1.4 1.4 0 0 1 1.4-1.4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+                  <em id="ddCmtCount">0</em>
+                </button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+
+  <div class="user-pop" id="userPop" hidden>
+    <div class="pop-head">
+      <img id="popAvatar" alt="" />
+      <div class="pop-id">
+        <b id="popName">未登录</b>
+        <span id="popMeta"></span>
+      </div>
+    </div>
+    <div class="pop-stats">
+      <div><b id="popFollowing">0</b><span>关注</span></div>
+      <div><b id="popFollower">0</b><span>粉丝</span></div>
+      <div><b id="popDynamic">0</b><span>动态</span></div>
+    </div>
+    <div class="pop-acts">
+      <button class="pop-btn" id="popSpace">个人空间</button>
+      <button class="pop-btn danger" id="popLogout">退出登录</button>
+    </div>
+  </div>
+  <!-- 播放器：剧场（左画面 + 右信息栏）/ 竖屏（手机同款） -->
+  <div class="vplayer" id="player" data-layout="theater" hidden>
+    <div class="vp-bg" id="playerBg"></div>
+
+    <!-- 画面区 -->
+    <div class="vp-main">
+      <div class="vp-stages" id="stages">
+        <div class="vp-stage" data-i="0">
+          <img class="vp-poster" alt="" />
+          <video playsinline preload="auto"></video>
+          <audio preload="auto"></audio>
+          <div class="dm-layer"></div>
+          <div class="vp-spinner" hidden><span></span></div>
+          <div class="vp-err" hidden>这个视频暂时播不了，按 ↓ 换一个</div>
+        </div>
+        <div class="vp-stage" data-i="1">
+          <img class="vp-poster" alt="" />
+          <video playsinline preload="auto"></video>
+          <audio preload="auto"></audio>
+          <div class="dm-layer"></div>
+          <div class="vp-spinner" hidden><span></span></div>
+          <div class="vp-err" hidden>这个视频暂时播不了，按 ↓ 换一个</div>
+        </div>
+      </div>
+
+      <!-- 剧场模式浮层 -->
+      <div class="vp-main-top">
+        <button class="vp-back js-back" title="返回（Esc）">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 4.5 7.5 12 15 19.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>返回</span>
+        </button>
+        <span class="vp-watching" id="vpWatching" hidden>
+          <svg viewBox="0 0 24 24" width="14" height="14"><path d="M2.6 12S6.4 5.8 12 5.8 21.4 12 21.4 12 17.6 18.2 12 18.2 2.6 12 2.6 12Z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+          <b id="vpWatchingText"></b>
+        </span>
+      </div>
+
+      <div class="vp-main-bottom">
+        <div class="vp-bar">
+          <button class="vb-btn js-playpause" id="playPauseBtn" title="播放 / 暂停（空格）">
+            <svg viewBox="0 0 24 24" width="19" height="19"><path d="M7 4.6 19 12 7 19.4z" fill="currentColor"/></svg>
+          </button>
+          <span class="vb-time"><b class="js-time-now">0:00</b><i>/</i><span class="js-time-total">0:00</span></span>
+
+          <button class="vb-btn js-dm-toggle" id="dmBtn2" title="弹幕开关">弹</button>
+          <form class="vb-dm" id="dmForm">
+            <input id="dmInput" placeholder="发个友善的弹幕见证当下" autocomplete="off" />
+            <button type="submit" class="vb-send">发送</button>
+          </form>
+
+          <div class="vb-right">
+            <button class="vb-text js-quality" id="qualityBtn">清晰度</button>
+            <button class="vb-text" id="rateBtn">倍速</button>
+            <button class="vb-btn js-mute" title="静音（M）">
+              <svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 9.4h3.2L12 5.6v12.8L7.2 14.6H4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path id="muteWave" d="M15.6 8.8a4.4 4.4 0 0 1 0 6.4M18.4 6.4a8 8 0 0 1 0 11.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            </button>
+            <button class="vb-btn" id="fsBtn" title="全屏（F）">
+              <svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="vp-progress js-progress"><div class="vp-progress-fill js-progress-fill"></div></div>
+        <div class="vb-menu" id="qualityMenu" hidden></div>
+        <div class="vb-menu" id="rateMenu" hidden></div>
+        <div class="vb-menu dm-settings" id="dmSettings" hidden>
+          <div class="dm-set-title">弹幕设置</div>
+          <div class="dm-set-row">
+            <span>不透明度</span>
+            <input type="range" id="dmOpacity" min="10" max="100" value="85" />
+            <b class="dm-set-val" id="dmOpacityVal">85%</b>
+          </div>
+          <div class="dm-set-row">
+            <span>弹幕字号</span>
+            <input type="range" id="dmFont" min="60" max="140" value="100" />
+            <b class="dm-set-val" id="dmFontVal">100%</b>
+          </div>
+          <div class="dm-set-row">
+            <span>显示区域</span>
+            <input type="range" id="dmArea" min="10" max="100" value="100" />
+            <b class="dm-set-val" id="dmAreaVal">100%</b>
+          </div>
+          <div class="dm-set-row">
+            <span>弹幕速度</span>
+            <input type="range" id="dmSpeed" min="1" max="3" step="1" value="2" />
+            <b class="dm-set-val" id="dmSpeedVal">适中</b>
+          </div>
+          <label class="dm-set-check"><input type="checkbox" id="dmColor" checked /> 彩色弹幕</label>
+          <label class="dm-set-check"><input type="checkbox" id="dmSmartBlock" checked /> 智能防挡弹幕</label>
+        </div>
+      </div>
+
+      <!-- 播完结束页 -->
+      <div class="vp-end" id="vpEnd" hidden>
+        <div class="end-inner">
+          <div class="end-top">
+            <div class="end-up">
+              <img class="end-avatar js-avatar" alt="" />
+              <div class="end-up-meta">
+                <span class="end-name js-up-name"></span>
+                <div class="end-sub">
+                  <button class="end-follow js-follow">关注</button>
+                  <span class="js-up-fans"></span>
+                </div>
+              </div>
+            </div>
+            <div class="end-acts">
+              <button class="end-act js-replay" title="重播">
+                <svg viewBox="0 0 24 24" width="21" height="21"><path d="M5.4 12a6.6 6.6 0 1 1 1.9 4.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M5 7.6v4.6h4.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <em>重播</em>
+              </button>
+              <button class="end-act js-like" data-on="0">
+                <svg viewBox="0 0 24 24" width="21" height="21"><path d="M7 20.4V9.8l4.5-6.2c.9-1.2 2.8-.5 2.6 1l-.3 4.1h4.7c1.4 0 2.4 1.3 2.1 2.7l-1.3 6.4a2.6 2.6 0 0 1-2.5 2.1H7Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M7 9.8H3.9v10.6H7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+                <em class="js-like-count">点赞</em>
+              </button>
+              <button class="end-act js-coin">
+                <svg viewBox="0 0 24 24" width="21" height="21"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.3 8.5h7.4M12 8.5v7.9M12 10.9c-1.9 0-3 1.7-3 4.9M12 10.9c1.9 0 3 1.7 3 4.9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <em class="js-coin-count">投币</em>
+              </button>
+              <button class="end-act js-fav" data-on="0">
+                <svg viewBox="0 0 24 24" width="21" height="21"><path d="M12 4.4 14.3 9l5.1.8-3.7 3.6.9 5.1-4.6-2.4-4.6 2.4.9-5.1L4.6 9.8 9.7 9Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+                <em class="js-fav-count">收藏</em>
+              </button>
+              <button class="end-act js-share">
+                <svg viewBox="0 0 24 24" width="21" height="21"><path d="M13.4 4.6 20.4 11.2l-7 6.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.6 11.2H10.6c-3.8 0-6.6 2.6-6.6 6.2v1.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                <em class="js-share-count">分享</em>
+              </button>
+              <button class="end-act js-later">
+                <svg viewBox="0 0 24 24" width="21" height="21"><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 7.6V12l3 1.9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                <em>稍后看</em>
+              </button>
+            </div>
+          </div>
+          <div class="end-rel" id="endRel"></div>
+        </div>
+      </div>
+
+      <div class="vp-hint" id="swipeHint">↑ ↓ 切换 · 滚轮也行 · Esc 返回</div>
+    </div>
+
+    <!-- 上一条 / 下一条 -->
+    <div class="vp-switch" id="switchCtl" data-pos="left">
+      <button class="sw-btn js-prev" title="上一条（↑）">
+        <svg viewBox="0 0 24 24" width="22" height="22"><path d="m5 15 7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="sw-btn js-next" title="下一条（↓ / 滚轮）">
+        <svg viewBox="0 0 24 24" width="22" height="22"><path d="m5 9 7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
+    <!-- 右侧信息栏（剧场模式） -->
+    <aside class="vp-side">
+      <header class="vp-side-head">
+        <div class="vp-side-tabs" id="sideTabs">
+          <button class="vp-side-tab active" data-panel="intro">简介</button>
+          <button class="vp-side-tab" data-panel="comment">评论 <i class="js-comment-count">0</i></button>
+          <button class="vp-side-tab" data-panel="related">相关</button>
+        </div>
+        <button class="vp-side-more js-detail" title="在浏览器打开">
+          <svg viewBox="0 0 24 24" width="17" height="17"><circle cx="5.5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="18.5" cy="12" r="1.6" fill="currentColor"/></svg>
+        </button>
+      </header>
+
+      <div class="vp-side-body">
+        <!-- 简介 -->
+        <section class="vp-panel active" data-panel="intro">
+          <div class="side-up">
+            <img class="side-avatar js-avatar" alt="" />
+            <div class="side-up-meta">
+              <span class="side-up-name js-up-name"></span>
+              <span class="side-up-fans js-up-fans"></span>
+            </div>
+            <button class="side-follow js-follow">关注</button>
+          </div>
+
+          <h1 class="side-title js-title"></h1>
+
+          <div class="side-stats">
+            <span class="js-play"></span>
+            <span class="js-dm"></span>
+            <span class="js-date"></span>
+          </div>
+          <div class="side-bvid js-bvid"></div>
+
+          <div class="side-acts">
+            <button class="side-act js-like" data-on="0">
+              <svg viewBox="0 0 24 24" width="21" height="21"><path d="M7 20.4V9.8l4.5-6.2c.9-1.2 2.8-.5 2.6 1l-.3 4.1h4.7c1.4 0 2.4 1.3 2.1 2.7l-1.3 6.4a2.6 2.6 0 0 1-2.5 2.1H7Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M7 9.8H3.9v10.6H7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+              <em class="js-like-count">点赞</em>
+            </button>
+            <button class="side-act js-coin">
+              <svg viewBox="0 0 24 24" width="21" height="21"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.3 8.5h7.4M12 8.5v7.9M12 10.9c-1.9 0-3 1.7-3 4.9M12 10.9c1.9 0 3 1.7 3 4.9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <em class="js-coin-count">投币</em>
+            </button>
+            <button class="side-act js-fav" data-on="0">
+              <svg viewBox="0 0 24 24" width="21" height="21"><path d="M12 4.4 14.3 9l5.1.8-3.7 3.6.9 5.1-4.6-2.4-4.6 2.4.9-5.1L4.6 9.8 9.7 9Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+              <em class="js-fav-count">收藏</em>
+            </button>
+            <button class="side-act js-share">
+              <svg viewBox="0 0 24 24" width="21" height="21"><path d="M13.4 4.6 20.4 11.2l-7 6.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.6 11.2H10.6c-3.8 0-6.6 2.6-6.6 6.2v1.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <em class="js-share-count">分享</em>
+            </button>
+            <button class="side-act js-later">
+              <svg viewBox="0 0 24 24" width="21" height="21"><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 7.6V12l3 1.9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+              <em>稍后看</em>
+            </button>
+          </div>
+
+          <p class="side-desc js-desc"></p>
+        </section>
+
+        <!-- 评论 -->
+        <section class="vp-panel" data-panel="comment">
+          <div class="cmt-tools">
+            <div class="cmt-sort" id="cmtSort">
+              <button class="on" data-sort="2">热门</button>
+              <button data-sort="0">最新</button>
+            </div>
+            <button class="cmt-open js-detail">网页版</button>
+          </div>
+          <div class="cmt-reply-hint" id="cmtReplyHint" hidden>回复 @<b id="cmtReplyName"></b><button id="cmtReplyCancel" title="取消回复">×</button></div>
+          <form class="cmt-form" id="cmtForm">
+            <input id="cmtInput" placeholder="发一条友善的评论" autocomplete="off" maxlength="1000" />
+            <button type="submit" class="cmt-send" id="cmtSend">发送</button>
+          </form>
+          <div class="cmt-list" id="cmtList"></div>
+          <div class="cmt-loading" id="cmtLoading" hidden>加载中…</div>
+          <button class="cmt-more" id="cmtMore" hidden>加载更多</button>
+        </section>
+
+        <!-- 相关 -->
+        <section class="vp-panel" data-panel="related">
+          <div class="side-rel-list" id="relList"></div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- 竖屏模式：左侧空白利用 -->
+    <aside class="vp-left">
+      <div class="vp-left-up">
+        <img class="vp-avatar js-avatar" alt="" />
+        <div class="vp-up-meta">
+          <span class="vp-up-name js-up-name"></span>
+          <span class="vp-up-fans js-up-fans"></span>
+        </div>
+      </div>
+      <div class="vp-left-btns">
+        <button class="vp-follow js-follow">关注</button>
+        <button class="vp-charge js-charge">
+          <svg viewBox="0 0 24 24" width="13" height="13"><path d="M13.2 2.6 5.4 13.4h5.2L9.6 21.4l8-11.2h-5.2z" fill="currentColor"/></svg>
+          充电
+        </button>
+      </div>
+      <h2 class="vp-title js-title"></h2>
+      <div class="vp-playinfo js-play"></div>
+      <button class="vp-searchbar js-search-hot">
+        <svg viewBox="0 0 24 24" width="15" height="15"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m15.2 15.2 4 4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+        <span class="vp-search-text js-search-text">搜索</span>
+        <svg class="vp-search-arrow" viewBox="0 0 24 24" width="15" height="15"><path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </aside>
+
+    <!-- 竖屏模式：右侧互动栏 -->
+    <aside class="vp-rail">
+      <button class="vp-act js-like" data-on="0">
+        <svg viewBox="0 0 24 24" width="27" height="27"><path d="M7 20.4V9.8l4.5-6.2c.9-1.2 2.8-.5 2.6 1l-.3 4.1h4.7c1.4 0 2.4 1.3 2.1 2.7l-1.3 6.4a2.6 2.6 0 0 1-2.5 2.1H7Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M7 9.8H3.9v10.6H7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        <em class="js-like-count">点赞</em>
+      </button>
+      <button class="vp-act js-comment">
+        <svg viewBox="0 0 24 24" width="27" height="27"><path d="M4.2 5.4h15.6a1.4 1.4 0 0 1 1.4 1.4v9.2a1.4 1.4 0 0 1-1.4 1.4H11l-4.6 3.2v-3.2H4.2A1.4 1.4 0 0 1 2.8 16V6.8a1.4 1.4 0 0 1 1.4-1.4Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        <em class="js-comment-count">评论</em>
+      </button>
+      <button class="vp-act js-coin">
+        <svg viewBox="0 0 24 24" width="27" height="27"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.3 8.5h7.4M12 8.5v7.9M12 10.9c-1.9 0-3 1.7-3 4.9M12 10.9c1.9 0 3 1.7 3 4.9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <em class="js-coin-count">投币</em>
+      </button>
+      <button class="vp-act js-fav" data-on="0">
+        <svg viewBox="0 0 24 24" width="27" height="27"><path d="M12 4.4 14.3 9l5.1.8-3.7 3.6.9 5.1-4.6-2.4-4.6 2.4.9-5.1L4.6 9.8 9.7 9Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        <em class="js-fav-count">收藏</em>
+      </button>
+      <button class="vp-act js-share">
+        <svg viewBox="0 0 24 24" width="27" height="27"><path d="M13.4 4.6 20.4 11.2l-7 6.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.6 11.2H10.6c-3.8 0-6.6 2.6-6.6 6.2v1.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <em class="js-share-count">分享</em>
+      </button>
+      <button class="vp-act js-mute">
+        <svg viewBox="0 0 24 24" width="27" height="27"><path d="M4 9.4h3.2L12 5.6v12.8L7.2 14.6H4Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M15.6 8.8a4.4 4.4 0 0 1 0 6.4M18.4 6.4a8 8 0 0 1 0 11.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+    </aside>
+
+    <!-- 竖屏模式：顶部 -->
+    <header class="vp-top">
+      <button class="vp-back js-back" title="返回（Esc）">
+        <svg viewBox="0 0 24 24" width="24" height="24"><path d="M15 4.5 7.5 12 15 19.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </header>
+
+    <!-- 竖屏模式：底部发弹幕 -->
+    <div class="vp-bottom">
+      <div class="vp-inputbar">
+        <input id="danmakuInput" type="text" placeholder="发弹幕，回车发送" maxlength="100" />
+        <div class="vp-input-icons">
+          <button class="vp-ico" id="dmToggle" title="弹幕开关">
+            <svg viewBox="0 0 24 24" width="21" height="21"><rect x="3" y="5.4" width="18" height="13.2" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M6.6 10h5M6.6 13.4h3.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="m14.6 9.6 2 2.4-2 2.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="vp-ico js-fit" title="画面填充（V）">
+            <svg viewBox="0 0 24 24" width="21" height="21"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="vp-ico js-detail" title="详情页">
+            <svg viewBox="0 0 24 24" width="21" height="21"><rect x="3.2" y="4.4" width="17.6" height="15.2" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.2 9.4h17.6M8.4 4.4v5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <video id="preloader" preload="auto" muted playsinline aria-hidden="true"></video>
+  </div>
+
+  <!-- 收藏到 -->
+  <div class="modal" id="favModal" hidden>
+    <div class="modal-card fav-card">
+      <button class="modal-close" id="favClose">×</button>
+      <h3>收藏到</h3>
+      <div class="fav-list" id="favList"></div>
+    </div>
+  </div>
+
+
+  <!-- 弹幕操作条 -->
+  <div class="dm-pop" id="dmPop" hidden>
+    <div class="dm-pop-text" id="dmPopText"></div>
+    <div class="dm-pop-bar">
+      <button class="dmp-btn" id="dmPopLike" title="点赞">
+        <svg viewBox="0 0 24 24" width="17" height="17"><path d="M7 20V9.8l4.5-6c.9-1.2 2.7-.5 2.6 1l-.3 4h4.6c1.4 0 2.4 1.3 2.1 2.7l-1.3 6.3A2.6 2.6 0 0 1 16.7 20H7Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+        <span id="dmPopLikeCount"></span>
+      </button>
+      <button class="dmp-btn" id="dmPopCopy" title="复制">
+        <svg viewBox="0 0 24 24" width="17" height="17"><rect x="8.6" y="3.4" width="11" height="13.6" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M15.4 20.6h-9a2 2 0 0 1-2-2v-10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
+      <button class="dmp-btn" id="dmPopReport" title="举报">
+        <svg viewBox="0 0 24 24" width="17" height="17"><path d="M12 3.4 21 19.4H3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 9.4v4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.6" r="1" fill="currentColor"/></svg>
+      </button>
+    </div>
+    <div class="dm-pop-arrow"></div>
+  </div>
+
+  <!-- 图片查看 -->
+  <div class="img-lightbox" id="imgLightbox" hidden>
+    <img id="imgLightboxImg" alt="" />
+    <button class="ilb-close" id="imgLightboxClose">×</button>
+  </div>
+
+  <!-- 登录 -->
+  <div class="modal" id="loginModal" hidden>
+    <div class="modal-card">
+      <button class="modal-close" id="loginClose">×</button>
+      <h3>扫码登录</h3>
+      <p class="modal-desc">登录后推荐流就是你自己手机上的那套个性化内容，点赞/收藏/进度也会同步。</p>
+      <div class="qr-box"><img id="qrImg" alt="登录二维码" /><div class="qr-mask" id="qrMask" hidden><span>二维码已过期</span><button id="qrRetry">重新获取</button></div></div>
+      <p class="qr-status" id="qrStatus">正在获取二维码…</p>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>
