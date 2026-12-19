@@ -2,7 +2,7 @@
   "name": "bili-vertical",
   "version": "1.0.0",
   "private": true,
-  "description": "手机推荐算法 + 动态/收藏/消息，B 站客户端的桌面补充",
+  "description": "最适合 Windows11的全局Mica效果的移动端算法的B站客户端",
   "main": "electron/main.js",
   "scripts": {
     "start": "node scripts/start.js",
