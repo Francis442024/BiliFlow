@@ -32,7 +32,7 @@ packager({
   platform: 'win32',
   arch: 'x64',
   out,
-  appVersion: '1.1.0',
+  appVersion: '1.1.1',
   icon: path.join(root, 'assets', 'icon.ico'),
   overwrite: true,
   ignore,

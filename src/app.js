@@ -232,6 +232,17 @@
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
   }
 
+  /** 列表封面统一走 B 站图片服务缩略图（480 宽 webp）：
+   *  hdslb 原图单张可达 1MB、慢的时候一张要 5~20 秒，是历史/收藏卡片加载慢的主因；
+   *  缩略图只有 10~40KB，实测整批从 20s+ 降到 1s 左右。已带 @ 后缀或非 hdslb 的原样返回。 */
+  function coverUrl(url) {
+    const s = String(url || '');
+    if (!s) return '';
+    if (!/hdslb\.com\//.test(s)) return s;
+    if (s.includes('@') || s.includes('?')) return s;
+    return s + '@480w_270h_1c.webp';
+  }
+
   function isLoginError(e) {
     return e && (e.code === -101 || e.code === -111 || /未登录/.test(e.message || ''));
   }
@@ -289,6 +300,9 @@
       els.accountPlaceholder.hidden = false;
       els.accountBtn.title = '登录';
     }
+    // 登录态确定后：有账号就后台预取历史/稍后再看；退登/失效就清掉缓存
+    if (state.profile) prefetchMineLists();
+    else clearMineLists();
   }
 
 
@@ -520,7 +534,7 @@
       img.loading = 'lazy';
       img.decoding = 'async';
       img.referrerPolicy = 'no-referrer';
-      img.src = item.cover;
+      img.src = coverUrl(item.cover);
       img.alt = '';
       thumb.appendChild(img);
     }
@@ -728,6 +742,85 @@
   }
 
   let mineFavState = { folderId: 0, pn: 0, hasMore: true, loading: false, list: [] };
+  // 历史 / 稍后再看的内存缓存：再次进入「我的」先秒显旧列表，再后台刷新（接口回来若数据变了才重画）
+  const mineListCache = { history: null, later: null };
+  const mineListInflight = { history: null, later: null };
+
+  function clearMineLists() {
+    mineListCache.history = null;
+    mineListCache.later = null;
+  }
+
+  function fetchMineList(tab) {
+    return tab === 'history' ? call(window.bili.history) : call(window.bili.toview);
+  }
+
+  function mineListSig(list) {
+    const a = list[0] || {};
+    return `${list.length}|${a.aid || ''}|${a.progress || ''}|${(list[list.length - 1] || {}).aid || ''}`;
+  }
+
+  function renderMineList(tab, list) {
+    if (state.mineTab !== tab || $('#minePage').hidden) return;
+    const body = $('#mineBody');
+    body.replaceChildren();
+    if (!list || !list.length) {
+      const tip = document.createElement('div');
+      tip.className = 'empty';
+      tip.textContent = tab === 'history' ? '还没有观看记录' : '这里是空的';
+      body.appendChild(tip);
+      return;
+    }
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+    body.appendChild(grid);
+    list.forEach((item, i) => grid.appendChild(makeCard(item, i, list)));
+  }
+
+  function renderMineSkeleton() {
+    const body = $('#mineBody');
+    body.replaceChildren();
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+    for (let i = 0; i < 8; i++) {
+      const card = document.createElement('div');
+      card.className = 'card sk-card';
+      const thumb = document.createElement('div');
+      thumb.className = 'sk-thumb';
+      const l1 = document.createElement('div');
+      l1.className = 'sk-line';
+      const l2 = document.createElement('div');
+      l2.className = 'sk-line short';
+      card.append(thumb, l1, l2);
+      grid.appendChild(card);
+    }
+    body.appendChild(grid);
+  }
+
+  /** 拉取历史 / 稍后再看并写缓存；已有缓存且数据没变时不重画，避免打断当前浏览 */
+  function refreshMineList(tab) {
+    if (mineListInflight[tab]) return mineListInflight[tab];
+    const p = fetchMineList(tab).then((list) => {
+      const prev = mineListCache[tab];
+      mineListCache[tab] = list;
+      if (prev && !$('#minePage').hidden && state.mineTab === tab && mineListSig(prev) !== mineListSig(list)) {
+        renderMineList(tab, list);
+      }
+      return list;
+    }).finally(() => {
+      if (mineListInflight[tab] === p) mineListInflight[tab] = null;
+    });
+    mineListInflight[tab] = p;
+    return p;
+  }
+
+  /** 登录后空闲时预取历史 / 稍后再看，首次进「我的」就不用干等接口 */
+  function prefetchMineLists() {
+    if (!state.profile) return;
+    ['history', 'later'].forEach((tab, i) => {
+      setTimeout(() => { refreshMineList(tab).catch(() => {}); }, 2500 + i * 700);
+    });
+  }
 
   async function loadMineTab(tab) {
     state.mineTab = tab;
@@ -747,31 +840,26 @@
     // 收藏单独处理：收藏夹切换 + 分页加载
     if (tab === 'fav') { await loadMineFav(); return; }
 
-    const tip = document.createElement('div');
-    tip.className = 'empty';
-    tip.textContent = '加载中…';
-    body.appendChild(tip);
+    // 命中缓存：立刻渲染，不显示加载态；后台静默刷新，有新数据再替换
+    if (mineListCache[tab]) {
+      renderMineList(tab, mineListCache[tab]);
+      refreshMineList(tab).catch(() => {});
+      return;
+    }
 
-    let list = [];
+    renderMineSkeleton();
     try {
-      if (tab === 'history') list = await call(window.bili.history);
-      else if (tab === 'later') list = await call(window.bili.toview);
+      const list = await refreshMineList(tab);
+      if (state.mineTab === tab) renderMineList(tab, list);
     } catch (e) {
+      if (state.mineTab !== tab) return;
+      body.replaceChildren();
+      const tip = document.createElement('div');
+      tip.className = 'empty';
       if (!needLogin(e)) tip.textContent = e.message || '加载失败';
       else tip.textContent = '登录后查看';
-      return;
-    }
-
-    body.replaceChildren();
-    if (!list.length) {
-      tip.textContent = tab === 'history' ? '还没有观看记录' : '这里是空的';
       body.appendChild(tip);
-      return;
     }
-    const grid = document.createElement('div');
-    grid.className = 'grid';
-    body.appendChild(grid);
-    list.forEach((item, i) => grid.appendChild(makeCard(item, i, list)));
   }
 
   async function loadMineFav(folderId) {
@@ -2377,7 +2465,7 @@
       const img = document.createElement('img');
       img.loading = 'lazy';
       img.referrerPolicy = 'no-referrer';
-      img.src = r.cover || '';
+      img.src = coverUrl(r.cover);
       img.alt = '';
       thumb.appendChild(img);
       if (r.duration) {
@@ -2788,7 +2876,7 @@
     const img = document.createElement('img');
     img.loading = 'lazy';
     img.referrerPolicy = 'no-referrer';
-    img.src = r.cover || '';
+    img.src = coverUrl(r.cover);
     img.alt = '';
     thumb.appendChild(img);
     if (r.duration) {
