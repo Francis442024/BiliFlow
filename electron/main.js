@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, shell, dialog, session, clipboard, Notification, nativeTheme } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, session, clipboard, Notification, nativeTheme, screen } = require('electron');
 const path = require('path');
 const os = require('os');
 
@@ -40,10 +40,14 @@ function isDarkUi() {
   return nativeTheme.shouldUseDarkColors;
 }
 
-function titleBarColors() {
+// 播放器页面永远是暗色玻璃：打开时即使系统是浅色主题，窗口按钮也得用浅色才看得清
+let playerVisible = false;
+
+function titleBarColors(forceDark = false) {
+  const dark = forceDark || isDarkUi() || playerVisible;
   return {
     color: 'rgba(0,0,0,0)',
-    symbolColor: isDarkUi() ? '#c9cdd3' : '#3a3d43',
+    symbolColor: dark ? '#d9dce1' : '#30333a',
     height: 38,
   };
 }
@@ -66,10 +70,9 @@ function applyThemeToNative() {
 }
 
 function syncWindowTheme() {
-  const overlay = titleBarColors();
   for (const w of BrowserWindow.getAllWindows()) {
     if (!w || w.isDestroyed()) continue;
-    try { w.setTitleBarOverlay(overlay); } catch { /* 旧系统忽略 */ }
+    try { w.setTitleBarOverlay(w.__forceDarkOverlay ? titleBarColors(true) : titleBarColors()); } catch { /* 旧系统忽略 */ }
   }
   if (win && !win.isDestroyed() && !store.settings.mica) {
     try { win.setBackgroundColor(isDarkUi() ? '#151619' : '#eef0f4'); } catch { /* ignore */ }
@@ -83,12 +86,30 @@ app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 app.commandLine.appendSwitch('disable-features', 'HardwareMediaKeyHandling');
 
 let win = null;
+let fullscreenRestore = null; // 进入全屏前的窗口 bounds / 最大化状态（全屏期间临时去掉 resize 边框，退出时还原）
+
+/** 默认窗口：主屏工作区面积的 3/5 左右（保持原 16:10 比例），高 DPI/小屏也不会超出屏幕 */
+function defaultWindowSize() {
+  const wa = screen.getPrimaryDisplay().workAreaSize;
+  const sw = wa.width, sh = wa.height;
+  const ratio = 1480 / 940;
+  const area = sw * sh * 0.6;
+  let w = Math.round(Math.sqrt(area * ratio));
+  let h = Math.round(w / ratio);
+  const minW = Math.min(1040, sw);
+  const minH = Math.min(660, sh);
+  w = Math.max(minW, Math.min(w, Math.round(sw * 0.94)));
+  h = Math.max(minH, Math.min(h, Math.round(sh * 0.94)));
+  return { width: w, height: h };
+}
 
 function createWindow() {
   const chrome = windowChrome();
+  const initial = defaultWindowSize();
   win = new BrowserWindow({
-    width: 1480,
-    height: 940,
+    width: initial.width,
+    height: initial.height,
+    center: true,
     minWidth: 1040,
     minHeight: 660,
     backgroundColor: chrome.backgroundColor,
@@ -135,8 +156,31 @@ function createWindow() {
   win.webContents.on('render-process-gone', (e, d) => console.error('[renderer] gone', d));
   win.webContents.on('did-fail-load', (e, code, desc, url) => console.error('[renderer] load fail', code, desc, url));
 
-  win.on('enter-full-screen', () => win.webContents.send('fullscreen-change', true));
-  win.on('leave-full-screen', () => win.webContents.send('fullscreen-change', false));
+  win.on('enter-full-screen', () => {
+    // thickFrame 窗口全屏时客户区比屏幕小一圈（1440×960 屏幕里只有 1427×954，四周露出一圈窗口边框）。
+    // 等系统全屏切换完成后再 setResizable(false) 去掉 WS_THICKFRAME：全屏立刻铺满；事件里同步调会把全屏打回去。
+    setTimeout(() => {
+      if (win && !win.isDestroyed() && win.isFullScreen()) {
+        try { win.setResizable(false); } catch { /* ignore */ }
+      }
+    }, 280);
+    win.webContents.send('fullscreen-change', true);
+  });
+  win.on('leave-full-screen', () => {
+    try { if (win && !win.isDestroyed()) win.setResizable(true); } catch { /* ignore */ }
+    const saved = fullscreenRestore;
+    fullscreenRestore = null;
+    if (saved) {
+      setTimeout(() => {
+        if (!win || win.isDestroyed() || win.isFullScreen()) return;
+        try {
+          if (saved.maximized) win.maximize();
+          else win.setBounds(saved.bounds);
+        } catch { /* ignore */ }
+      }, 120);
+    }
+    win.webContents.send('fullscreen-change', false);
+  });
 
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('http')) shell.openExternal(url);
@@ -1344,6 +1388,7 @@ function registerIpc() {
   wrap('popular', (pn) => bili.getPopular(pn));
   wrap('related', (bvid) => bili.getRelated(bvid));
   wrap('search', (kw, page) => bili.search(kw, page));
+  wrap('searchSuggest', (term) => bili.searchSuggest(term));
   wrap('searchUpCard', (kw) => bili.searchUpCard(kw));
   wrap('playurl', (opts) => bili.getPlayUrl(opts));
   wrap('view', (aid) => bili.getView(aid));
@@ -1479,6 +1524,8 @@ function registerIpc() {
         backgroundThrottling: false,
       },
     });
+    w.__forceDarkOverlay = true;
+    try { w.setTitleBarOverlay(titleBarColors(true)); } catch { /* 旧系统忽略 */ }
     w.loadFile(path.join(__dirname, '..', 'src', 'index.html'), { query: { player: key } });
     w.webContents.on('console-message', (e2, level, message) => {
       const obj = e2 && typeof e2 === 'object' && 'message' in e2 ? e2 : null;
@@ -1508,8 +1555,22 @@ function registerIpc() {
   });
   ipcMain.handle('window:fullscreen', (e, on) => {
     if (!win) return false;
-    win.setFullScreen(Boolean(on));
+    const next = Boolean(on);
+    if (next) {
+      if (!win.isFullScreen()) {
+        try { fullscreenRestore = { bounds: win.getBounds(), maximized: win.isMaximized() }; } catch { fullscreenRestore = null; }
+        win.setFullScreen(true);
+      }
+    } else if (win.isFullScreen()) {
+      win.setFullScreen(false);
+    }
     return win.isFullScreen();
+  });
+  // 播放器（暗色玻璃）打开/关闭时通知主进程切换右上角窗口按钮的明暗
+  ipcMain.handle('window:player-visible', (e, on) => {
+    playerVisible = Boolean(on);
+    syncWindowTheme();
+    return playerVisible;
   });
 }
 

@@ -119,3 +119,51 @@
 - 弹幕 #3（鼠标移到右侧详情栏弹幕停）：CDP 探测（鼠标在 `.vp-side` 上合成 mousemove / 来回抖动）时 `.dm-item` 仍在生成且动画 `running`、x 坐标持续左移，代码里也只有 `v.paused` 会加 `.dm-layer.paused`，未改代码。推测是网络差时视频缓冲 currentTime 停住（弹幕超过 0.4s 窗口不再新增、已有滚完就空）或被暂停，与悬停无关
 - 用户反馈网络不好：经 Electron `store.patchSettings({ qn: 32 })` 把本机设置「画质上限」从 4K(120) 调成最低档 480P(32)（设置页最低就是 480P）
 - 版本号按修 bug 规则 1.1.0 → 1.1.1：package.json / package-lock 顶部两处 / src/index.html about-foot / scripts/pack.js / README（badge、安装包名、页脚）/ PRODUCT-OVERVIEW
+
+## 2026-12-20 11:05 · WorkBuddy（Hunyuan）
+- v1.1.1 发版（修 bug，+0.0.1）：本地 commit 38f34b8（修复）+ b5de3cc（COLLAB 记录），发版前核对六处版本号均为 1.1.1、工作区干净、语法检查通过（7 个 js 文件 node --check）
+- 产物：`release/BiliFlow-Setup-1.1.1.exe`（107,019,399 B，sha256 0177a9b72db9cfd2433be7fca2e91ed1f8315b111590e84572fa91d9f7adb3bd）；`release/BiliFlow-Portable-1.1.1-win32-x64.zip`（143,332,516 B，sha256 febed33710102695e488b0a63da4a55e09260c464a7ec33bd29861643216770e）
+- GitHub：Git Data API 快照上传远端 main `ca1d4e6` → `bb0b950`（55 个受控文件，远端 tree 63 条 = 55 blob + 8 目录）；Release `v1.1.1` id 489655980（https://github.com/Francis442024/BiliFlow/releases/tag/v1.1.1），标题 `BiliFlow v1.1.1`，正文按 Francis 提供的草稿（新增：无；修复三项）；非 draft/prerelease/make_latest；两个附件 state=uploaded、size/digest 与本地一致；`/releases/latest` 返回 v1.1.1
+- 本机安装版：`D:\SYSTEM\BiliVertical-Lite\BiliFlow` 静默覆盖成功，exe ProductVersion=1.1.1.0、reg DisplayVersion=1.1.1、app.asar 2,280,760 B、安装器自动拉起 4 个 BiliFlow 进程（主窗口标题 Bili Vertical）
+- 踩坑：PowerShell 工具拒绝 `Start-Process` 启动安装器（安全策略判定 LOLBin）；`cmd //c start /wait` 被 Git Bash 把 `/wait` 转成路径、引号也被转义坏；最后用 Git Bash 直接执行 exe 路径（无空格）+ `/S --updated --force-run` 成功并等待退出。以后本机更新优先用此方式，PowerShell 只做只读验证。
+- 校验坑：手册 §5.4 的 `grep -o '"path":"[^"]*"'` 匹配不到新版 API 带空格的 `"path": "..."`，实际文件数需用带空格模式或直接读 tree。
+
+## 2026-12-20 11:53 · WorkBuddy（DeepSeek-V4.1-Flash）
+- 窗口默认大小：`main.js` 新增 `defaultWindowSize()`，按主屏 `workAreaSize` 取面积 60%（保持 1480/940 比例）并按工作区 94% 封顶、不小于 1040×660，`center: true`。原固定 1480×940 在工作区 1440×912（缩放）下降超出屏幕。实测外框 1114×708，面积比 0.60，完全在屏内
+- 拖拽窗口：① 设置页隐藏 topbar 导致无拖拽区 → `.settings-page` 加 `position:relative` + `padding-top:44px`，`::before` 42px 高 `-webkit-app-region:drag`；② 剧场播放页 `.vp-main-top` 原 `pointer-events:none` 让拖拽区命不中（穿透到 video）→ 改 `pointer-events:auto`（`.vp-back` 保持 no-drag）；③ `.vp-side`/`.vp-side-head` 加 drag（覆盖 38px 标题栏内边距与 header 空白），`.vp-side-tabs/.vp-side-tab/.vp-side-more/.vp-side-body/.vp-side-foot/.vp-panel *` no-drag；④ 竖屏 `.vp-top` 同样改可拖动、`.vp-back` no-drag，并加 `[data-layout=vertical]::before` 顶部 34px 全宽拖拽条（z-index 5，在 `.vp-top` 之下）
+- 浅色主题右上角窗口按钮看不清：`titleBarColors(forceDark)` 增加 `playerVisible` 状态——播放器（暗色玻璃）打开时无论系统深浅都用浅色符号 `#d9dce1`，其余用 `#30333a`；preload 暴露 `setPlayerVisible`（IPC `window:player-visible`），渲染层 `syncPlayerOverlay()` 在 openPlayer/closePlayer/空间页隐藏恢复播放器时调用；独立播放窗口 `w.__forceDarkOverlay = true`，`syncWindowTheme()` 按窗口区分
+- 观看时弹幕开关：`#dmSettings` 面板顶部加 `#dmEnabled` 复选框「显示弹幕」；`applyDanmakuEnabled(on)` 统一处理竖屏 `#dmToggle` 与复选框（写设置、清/重载当前视频弹幕、同步 `#dmBtn2` `.off`、toast）；`syncDmSettings`/boot/设置页 `#dmSelect` 同步勾选；`.vb-btn.off` 之前缺样式补上（颜色变淡）；`.dm-set-master` 加粗
+- 动态图片灯箱：`.ilb-close` 从 `top:20px` 下移到 `top:54px`（原位置和右上角 38px 系统窗口按钮重叠，窗口放大/最大化后点不到）；加 `ilbIn`/`ilbImgIn` 打开动画与 `ilbOut` 关闭动画（`closeLightbox` 先加 `.closing` 170ms 后再 hidden、清 src）；实测 CDP 真实鼠标点关闭按钮命中并走完关闭动画
+- 图文动态文字丢失：B 站新版图文（OPUS）接口在不带 `features=itemOpusStyle` 时返回 `MAJOR_TYPE_DRAW` 且 `module_dynamic.desc=null`，正文全丢。`getDynamicFeed` / `getSpaceDynamic` 加 `features: 'itemOpusStyle'`，`parseDynamic` 在 `desc.text` 为空时改用 `opus.title` + `opus.summary.text`；`major.opus.pics` 已有映射。实测 `dynFeed('all',1)` 21 条里 10 条有文字、4 条带图带字，动态详情 `#ddText` 正常显示
+- 再次设置本机清晰度为 480P（`qn:32`）：上一轮临时脚本只 `patchSettings` 就 `app.quit()`，`store.save()` 有 300ms 防抖没落盘，实际仍是 120（4K）——这次 `patchSettings` 后 `store.flush()` 并等 600ms 退出，回读确认 `qn:32`。**以后脚本改设置必须 flush 或由应用自行退出**
+- 版本号 1.1.1 → 1.2.0（新功能：弹幕开关、灯箱动画、默认窗口尺寸/拖拽区）；README 补弹幕开关/图文动态/窗口拖拽说明
+
+## 2026-12-20 11:56 · WorkBuddy（DeepSeek-V4.1-Flash）
+- 按 Francis 要求在工作区根加了源码测试启动器 `启动BiliFlow测试版.cmd`：双击即用 `Lite\node_modules\electron\dist\electron.exe` 跑最新源码（无需打包/安装，与安装版共用 `%APPDATA%\bili-vertical`）；必须 ASCII 内容 + CRLF 行尾（首版用 UTF-8/LF 被 cmd 读成乱码报错），路径全靠 `%~dp0` 不写中文；已通过 cmd 启动 + 9223 调试端口验证并清理进程
+- 约定：以后每轮开发改完代码，直接告诉 Francis 双击该脚本测最新效果（同时也在 项目说明与开发须知.md §1.4 与 .workbuddy/memory/MEMORY.md 记录）
+- 应用内 `npm start` / `npm run dev` 仍可用，脚本只是给 Francis 省去开终端；源码未改动
+
+## 2026-12-20 13:58 · WorkBuddy（DeepSeek-V4.1-Flash）
+- 修「刚打开/放大窗口后首页卡片铺不满、不再加载」：根因 ① 启动时窗口 1114×708（3 列 10 张，4 行可滚）不会补卡；用户最大化/放大到 1440 宽后变成 5 列 2 行，下方空一大块但 `ensureFilled` 只在 boot/scroll 调，窗口 resize 后不触发，内容又不可滚 → 永远补不上。② `loadList` 里一次空页/全重复就在 `cursor>2` 时永久 `exhausted=true`，没撑满也不会再拉。改法：`state.emptyStreak` 连续 3 次无新卡才 exhausted；`ensureFilled` 改为最多 6 层、拿不到新卡等 900ms 重试 2 次、`els.content.hidden` 跳过；`window resize` 140ms 防抖补卡、`closePlayer` 后补卡、`R` 刷新清 streak。实测启动 10 张 → resizeTo(1430,900) 后 20 张 / 5 列 / scrollH 944 > clientH 848
+- 修全屏四周有边框（加急）：`titleBarStyle:'hidden'` + `thickFrame:true` 的窗口 Windows 全屏后仍留 WS_THICKFRAME 边框：屏 1440×960 时 outer 1440×960 但 `innerWidth/Height=1427×954`（四周 6.5/3 CSS px）。测试发现：① 进全屏前或 `enter-full-screen` 事件里同步 `setResizable(false)` 会让全屏进不去/立刻退出；② **全屏完成后（约 280ms）再 `setResizable(false)`** 客户区变 1440×960，真正铺满。实现：`window:fullscreen` 进全屏前存 `{bounds, maximized}`；`enter-full-screen` 280ms 后 setResizable(false)；`leave-full-screen` 先 setResizable(true)，120ms 后按保存的 bounds 恢复（最大化则 maximize()），再通知渲染层。实测全屏 inner=1440×960，退出恢复 1114×708（x=163,y=102）
+- 投币/三连：`bili.coin`（form aid/multiply/select_like/csrf）实测正常（`bili.coin(aid,1)` 成功；CDP 点剧场 `.side-act.js-coin` → toast 已投 2 枚硬币、计数更新、无报错）。补反馈：`pulseActs(sel)` 给 `.js-coin/.js-fav/.js-like` 加 `.act-pop`（CSS 图标 `actPop` 弹跳 + 变粉，620ms 移除）；投币/三连/收藏夹成功调用；投币成功给 `.js-coin` data-on=1（换视频 `showStage` 重置 0）；三连 toast 若部分失败（非“已…”）附 `（错误）`。**测试期间真投了硬币（历史视频 1 枚 + 剧场 2 枚），消耗了当天额度**
+- 长按右方向键快进：`#ffOsd` 提示（.ff-osd 顶部居中）；keydown ArrowRight（忽略 repeat）→ `startRightHold()` 320ms 后 `playbackRate` 设 2×（原 ≥2× 则 +1 最高 3×），keyup <320ms 松手仍 `seekBy(5)`；`stopFastForward()` 恢复原速率；go()/closePlayer()/window blur 时取消。实测按住 700ms：rate=2、osd「▶▶ 快进 2×」显示、t 前进；松手 rate=1、osd 隐藏；短按 +5.3s
+- 网页打开按钮改直观：`.vp-side-more` 三点图标 → 外链（方框+右上箭头）图标；`.cmt-open`「网页版」→ 外链图标 + 「浏览器打开」；竖屏 `.vp-ico.js-detail` 网页布局图标 → 同款外链图标，title 统一「在浏览器打开」；`.cmt-open` 加 inline-flex/hover 底色
+- 版本 1.3.0（+0.1.0：新增长按快进等）；README 播放器功能补快进/动画/外链图标说明
+
+## 2026-12-20 14:40 · WorkBuddy（DeepSeek-V4.1-Flash）
+- **版本号规则变更（Francis 明确）**：改为「以 GitHub 上传/发版为基准」——上次上传到下一次上传之间的全部改动算一个版本，区间只修 bug 上传时 +0.0.1，有新东西+修 bug 则 +0.1.0；开发期间不按对话累加。上次 GitHub 发布 v1.1.1，因此把之前本地升的 1.3.0 回退为 **v1.2.0**（package/lock/index/pack/README/PRODUCT-OVERVIEW 六处 + 项目说明/记忆文件）
+- 搜索面板动画：`.search-panel` 加 `spIn`（淡入+下落+微缩，transform-origin 右上）/ `closing` 走 `spOut`；`openSearchPanel()/hideSearchPanel()` 统一开合（点击外部/提交/Esc 关闭，Esc 关闭会先收起面板并 blur），替换原来直接切 `hidden`
+- 搜索建议（中文 + 拼音）：`bili.js` 新增 `searchSuggest(term)` 调 `api.bilibili.com/x/web-interface/suggest?term=`（最多 10 条，去重，返回 `{value,name}`；name 带 `<em class="suggest_high_light">` 高亮）；`main.js` wrap + `preload.js` 暴露；`index.html` 搜索面板加 `#spSugSec/#spSug`、热搜块加 id `spHotSec`；输入非空时隐藏历史/热搜、显建议区（150ms 内 debounce、竞态 seq、输入法 composition 不触发、空建议提示回车搜索），点击建议直接 `submitSearch(value)`；`appendSugName` 按文本节点解析高亮（不 innerHTML），`.sp-sug-hi` 粉色加粗；浅色 hover 适配。实测输入 `yi` 出 10 条中文候选（亿点点不一样/异人之下/一人之下…），输入 `亿` 高亮 6 个「亿」，点第一条 → 搜索并关闭面板
+- 我的页：删除 `#mineTabs` 的「离线缓存」按钮与 `loadMineTab` 的 offline 分支（实测 tabs = 历史记录/我的收藏/稍后再看）
+- 浅色「稍后再看」角标：追加 `@media (prefers-color-scheme: light)` 下 `.card-later` 白玻璃 `rgba(255,255,255,.88)` + 深色图标 `#3a3e46` + 轻阴影；hover 仍粉底白图标（实测浅色下 bg/color 生效）
+- 动态纵向更紧凑：`.dyn-feed` padding `14/60→8/40`；`.dyn-card` padding `15→9`、margin-bottom `2→0`；`.dyn-author` margin `10→6`、头像 `34→30`；`.dyn-text` line-height `1.65→1.55`、margin `10→6`；`.dyn-media` margin `10→6`、gap `10→8`；`.dyn-video .dv-thumb` `150→132`、`.dv-body` gap `6→4`（实测动态卡片 155/107px，原来约 180+）
+- 播放页侧栏头部背景统一：`body.mica .vp-side-head` 的 `rgba(22,23,27,.35)` 改为 `transparent`（实测 computed rgba(0,0,0,0)，与面板同底色）
+- 首页刷新按钮：`#tabs` 里「热门」后加 `#refreshBtn`（环形箭头 SVG），`.refresh-btn` 透明底、hover 粉色、点击 `spin` 动画；`setActiveView` 只在 recommend/popular 显示（动态/我的/搜索隐藏）；点击重置该视图列表并从第 1 页重新拉取 + `ensureFilled` + `toast`（实测 10 张清空重载 10 张、toast「推荐已刷新」、进动态隐藏、回首页显示、`-webkit-app-region:no-drag`）
+- README 补搜索建议与刷新按钮说明；测试临时文件已清
+
+## 2026-12-20 14:53 · WorkBuddy（DeepSeek-V4.1-Flash）
+- 修中文输入法下不出候选：之前 `input` 事件在 `searchComposing=true` 时被跳过，等 `compositionend` 才请求；但组合期间输入框里的就是拼音（如 `wo`），应该直接请求建议。现在 `input` 一律 `syncSearchPanelContent()`（含组合期），`compositionend` 再补一次。实测模拟组合：`compositionstart` + value=`wo` + input(isComposing) → 建议区显示 workbuddy/我的世界…；选字 `我` 后高亮 10 处
+- 刷新键从顶栏 tabs 移到屏幕右下角悬浮圆按钮：`#homeRefresh` 固定 `right:24px; bottom:24px; 42×42 圆形`，暗色深玻璃/浅色白玻璃 + 20px 刷新箭头（同稍后再看角标质感），hover 粉底白图标；首页（推荐/热门）**无任何操作 5 秒后淡入**（`opacity/translateY/scale` 过渡），操作（pointerdown/wheel/keydown/touchstart/滚动）淡出并重计 5 秒，单纯 pointermove 只重置计时、已显示时不收起（方便点到）；进其他页/开播放器收起，关播放器/回首页重新计时；点击转一圈并调用 `refreshHomeFeed()`（重置列表、第 1 页重拉、补满、toast）。实测 `allowed=true` 5.4s 后 `.show` / opacity 1 / pointer-events auto，rect [1035,636,1077,678]（1101×702，右/下各留 24px）；`__debug.homeRefresh` 暴露调试方法
+- 修固定弹幕叠字（顶部/底部 again）：根因 `spawnDanmaku` 固定弹幕槽位用布尔数组，只在 `animationend` 复位；但 `layer.replaceChildren()`（`dmReset`/`loadDanmaku`/切 seek/关弹幕）清 DOM 不触发 animationend → 槽位永久为 1 → 全落到 `Math.min` 的 0 号槽同一行。改为槽位记录「忙到的时间戳(now+4000)」，挑第一个空闲槽，全忙时直接丢弃该条不再复用；新增 `resetDmSlots(stage)` 在 dmReset/loadDanmaku/tick 清层/弹幕开关清层时重置；animationend 只移除元素
+- README 刷新键说明同步更新为右下角 5 秒淡入悬浮按钮

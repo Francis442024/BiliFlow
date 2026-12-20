@@ -518,8 +518,21 @@ input { font-family: inherit; }
   align-items: flex-start;
   gap: 8px;
   z-index: 6;
-  pointer-events: none;
+  pointer-events: auto;
   background: linear-gradient(to bottom, rgba(0,0,0,.4), transparent);
+  -webkit-app-region: drag;
+}
+.vp-top .vp-back { -webkit-app-region: no-drag; }
+/* 竖屏布局左右空白区顶部同样能拖动窗口 */
+.vplayer[data-layout="vertical"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 34px;
+  z-index: 5;
+  -webkit-app-region: drag;
 }
 .vp-back {
   pointer-events: auto;
@@ -973,7 +986,8 @@ input { font-family: inherit; }
   align-items: flex-start;
   gap: 12px;
   z-index: 8;
-  pointer-events: none;
+  /* 可拖拽区必须能被命中：原来 pointer-events:none 让点击穿透到 video，整条都拖不动窗口 */
+  pointer-events: auto;
   -webkit-app-region: drag;
 }
 .vp-main-top .vp-back {
@@ -1051,6 +1065,8 @@ input { font-family: inherit; }
   position: relative;
   transition: opacity .2s ease, transform .25s cubic-bezier(.2, .7, .3, 1);
   z-index: 2;
+  /* 顶部让出系统窗口按钮后，余下的标题条/内边距空白也能拖动窗口 */
+  -webkit-app-region: drag;
   background: rgba(13, 14, 18, 0.44);
   backdrop-filter: blur(46px) saturate(1.6);
   -webkit-backdrop-filter: blur(46px) saturate(1.6);
@@ -1071,7 +1087,11 @@ input { font-family: inherit; }
   justify-content: space-between;
   padding: 0 10px 0 18px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  -webkit-app-region: drag;
 }
+.vp-side-tabs, .vp-side-tab, .vp-side-more,
+.vp-side-body, .vp-side-foot,
+.vp-panel, .vp-panel * { -webkit-app-region: no-drag; }
 .vp-side-tabs { display: flex; align-items: center; gap: 18px; }
 .vp-side-tab {
   position: relative;
@@ -1733,12 +1753,24 @@ input { font-family: inherit; }
 /* ================= 设置页 ================= */
 
 .settings-page {
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  padding: 10px 26px 0;
+  padding: 44px 26px 0;
   display: flex;
   animation: pageIn .24s cubic-bezier(.22,.78,.28,1) both;
+}
+/* 设置页隐藏了 topbar：顶部留一条可拖动区域（右上角窗口按钮由系统覆盖层接管） */
+.settings-page::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 42px;
+  -webkit-app-region: drag;
+  z-index: 60;
 }
 @keyframes pageIn {
   from { opacity: 0; transform: translateY(10px); }
@@ -2063,11 +2095,18 @@ body.player-window.mica { background: rgba(16,17,20,.55); }
 .cmt-sort button:hover { background: #23252a; color: var(--text); }
 .cmt-sort button.on { background: #26282e; color: var(--pink); }
 .cmt-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   border: 0;
   background: transparent;
   color: var(--text-mute);
   font-size: 11.5px;
+  padding: 4px 6px;
+  border-radius: 6px;
 }
+.cmt-open svg { display: block; flex: 0 0 auto; }
+.cmt-open:hover { background: rgba(255, 255, 255, 0.08); }
 .cmt-open:hover { color: var(--pink); }
 
 .cmt-reply-hint {
@@ -2315,7 +2354,7 @@ body.mica .vp-side {
   backdrop-filter: blur(24px);
   border-left-color: rgba(255,255,255,.07);
 }
-body.mica .vp-side-head { background: rgba(22,23,27,.35); border-bottom-color: rgba(255,255,255,.06); }
+body.mica .vp-side-head { background: transparent; border-bottom-color: rgba(255,255,255,.06); }
 body.mica .vp-side-tab.active::after { background: var(--pink); }
 body.mica .vp-panel { background: transparent; }
 body.mica .vp-end { background: rgba(8,9,11,.5); backdrop-filter: blur(18px); }
@@ -2612,7 +2651,7 @@ body.mica .vp-end { background: rgba(8,9,11,.5); backdrop-filter: blur(18px); }
 
 .dyn-feed {
   overflow-y: auto;
-  padding: 14px 20px 60px;
+  padding: 8px 20px 40px;
   scrollbar-width: thin;
   scrollbar-color: #32343a transparent;
 }
@@ -2624,20 +2663,20 @@ body.mica .vp-end { background: rgba(8,9,11,.5); backdrop-filter: blur(18px); }
   border: 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 0;
-  padding: 15px 6px;
-  margin-bottom: 2px;
+  padding: 9px 6px;
+  margin-bottom: 0;
   animation: dynCardIn .3s cubic-bezier(.22,.78,.28,1) both;
 }
 @keyframes dynCardIn {
   from { opacity: 0; transform: translateY(10px); }
 }
-.dyn-author { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-.dyn-author img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: #2a2c31; }
+.dyn-author { display: flex; align-items: center; gap: 9px; margin-bottom: 6px; }
+.dyn-author img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; background: #2a2c31; }
 .dyn-author .who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .dyn-author .who b { font-size: 13px; font-weight: 500; }
 .dyn-author .who span { font-size: 10.5px; color: var(--text-mute); }
-.dyn-text { font-size: 13px; line-height: 1.65; color: var(--text); white-space: pre-wrap; word-break: break-word; margin-bottom: 10px; }
-.dyn-media { display: flex; gap: 10px; margin-bottom: 10px; }
+.dyn-text { font-size: 13px; line-height: 1.55; color: var(--text); white-space: pre-wrap; word-break: break-word; margin-bottom: 6px; }
+.dyn-media { display: flex; gap: 8px; margin-bottom: 6px; }
 .dyn-video {
   display: flex;
   gap: 10px;
@@ -2650,7 +2689,7 @@ body.mica .vp-end { background: rgba(8,9,11,.5); backdrop-filter: blur(18px); }
 }
 .dyn-video .dv-thumb {
   position: relative;
-  width: 150px;
+  width: 132px;
   aspect-ratio: 16 / 9;
   border-radius: 6px;
   overflow: hidden;
@@ -2658,7 +2697,7 @@ body.mica .vp-end { background: rgba(8,9,11,.5); backdrop-filter: blur(18px); }
   flex: 0 0 auto;
 }
 .dyn-video .dv-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.dyn-video .dv-body { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.dyn-video .dv-body { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
 .dyn-video .dv-title {
   font-size: 12.5px;
   line-height: 1.45;
@@ -4604,5 +4643,138 @@ body.mica .space-bar.stuck {
     --text-dim: #9499a0;
     --text-mute: #6d757a;
     --pink-soft: rgba(251, 114, 153, 0.13);
+  }
+}
+
+/* ================= 图片查看：动画 + 关闭按钮避开系统窗口按钮 =================
+ * titleBarOverlay 的三个窗口按钮占着右上角 38px 高度，窗口放大后 .ilb-close
+ * 原来 top:20px 正好压在系统按钮底下，点不到——下移到 54px。
+ */
+@keyframes ilbIn { from { opacity: 0; } }
+@keyframes ilbImgIn { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes ilbOut { to { opacity: 0; } }
+.img-lightbox { animation: ilbIn .18s ease both; }
+.img-lightbox img { animation: ilbImgIn .24s cubic-bezier(.2, .7, .3, 1) both; }
+.img-lightbox.closing { animation: ilbOut .16s ease both; }
+.img-lightbox.closing img { animation: none; opacity: .9; transform: scale(.97); transition: opacity .16s ease, transform .16s ease; }
+.ilb-close { top: 54px; right: 20px; z-index: 2; }
+
+/* 播放器底部“弹”关掉时变灰（之前只切了 class 没样式） */
+.vb-btn.off { color: rgba(255, 255, 255, .34); }
+
+/* 弹幕设置面板顶部的总开关 */
+.dm-set-master { color: #fff; font-weight: 600; margin-bottom: 10px; }
+
+/* 长按右方向键快进提示 */
+.ff-osd {
+  position: absolute;
+  top: 74px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9;
+  padding: 7px 15px;
+  border-radius: 16px;
+  background: rgba(18, 19, 23, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 500;
+  pointer-events: none;
+  -webkit-app-region: no-drag;
+  white-space: nowrap;
+}
+
+/* 投币 / 收藏 / 三连成功：图标弹跳 + 变粉 */
+@keyframes actPop {
+  0% { transform: scale(1); }
+  28% { transform: scale(1.34) rotate(-7deg); }
+  55% { transform: scale(.9) rotate(3deg); }
+  78% { transform: scale(1.1) rotate(-1deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+.act-pop svg {
+  color: var(--pink);
+  animation: actPop .52s cubic-bezier(.3, .7, .3, 1);
+  transform-origin: 50% 60%;
+}
+
+/* ================= 搜索面板：开合动画 + 搜索建议（含拼音高亮） ================= */
+@keyframes spIn {
+  from { opacity: 0; transform: translateY(-6px) scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes spOut {
+  to { opacity: 0; transform: translateY(-4px) scale(.985); }
+}
+.search-panel {
+  transform-origin: top right;
+  animation: spIn .18s cubic-bezier(.2, .7, .3, 1) both;
+}
+.search-panel.closing { animation: spOut .14s ease both; }
+.sp-sug { display: flex; flex-direction: column; gap: 2px; }
+.sp-sug-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  padding: 8px 8px;
+  border-radius: 7px;
+  text-align: left;
+  cursor: pointer;
+}
+.sp-sug-item:hover { background: rgba(255, 255, 255, 0.06); }
+.sp-sug-hi { color: var(--pink); font-style: normal; font-weight: 600; }
+
+@media (prefers-color-scheme: light) {
+  .sp-sug-item:hover { background: rgba(0, 0, 0, 0.045); }
+  /* 浅色模式下「稍后再看」角标改为浅色玻璃 + 深色图标 */
+  .card-later {
+    background: rgba(255, 255, 255, 0.88);
+    border-color: rgba(0, 0, 0, 0.1);
+    color: #3a3e46;
+    box-shadow: 0 2px 8px rgba(30, 40, 60, 0.16);
+  }
+  .card-later:hover { background: rgba(251, 114, 153, 0.92); border-color: transparent; color: #fff; }
+  .card-later.on { color: var(--pink); }
+  .card-later.on:hover { color: #fff; }
+}
+
+/* 首页右下角悬浮刷新按钮：静止 5 秒淡入，圆圈里一个刷新箭头（同稍后再看角标质感） */
+.home-refresh {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(16, 17, 20, 0.6);
+  backdrop-filter: blur(10px) saturate(1.4);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+  z-index: 45;
+  opacity: 0;
+  transform: translateY(8px) scale(.88);
+  pointer-events: none;
+  transition: opacity .3s ease, transform .32s cubic-bezier(.2, .7, .3, 1), background .18s, color .18s, border-color .18s;
+}
+.home-refresh.show { opacity: 1; transform: none; pointer-events: auto; }
+.home-refresh:hover { background: rgba(251, 114, 153, 0.92); border-color: transparent; color: #fff; }
+.home-refresh.spin svg { animation: spin .6s linear; }
+@media (prefers-color-scheme: light) {
+  .home-refresh {
+    background: rgba(255, 255, 255, 0.9);
+    border-color: rgba(0, 0, 0, 0.1);
+    color: #3a3e46;
+    box-shadow: 0 4px 14px rgba(30, 40, 60, 0.18);
   }
 }

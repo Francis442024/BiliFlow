@@ -21,6 +21,7 @@
     keyword: '',
     loading: false,
     exhausted: {},
+    emptyStreak: {},
     settings: {},
     profile: null,
     hotwords: [],
@@ -397,12 +398,22 @@
         state.exhausted.fav = true;
       }
 
-      if (!data.length && (state.cursor[view] || 0) > 2) state.exhausted[view] = true;
-
+      if (reset) state.emptyStreak[view] = 0;
       const keyOf = (x) => x.aid || x.roomid || 0;
       const seen = new Set(state.lists[view].map(keyOf));
       const fresh = data.filter((x) => x && keyOf(x) && !seen.has(keyOf(x)));
       state.lists[view] = state.lists[view].concat(fresh);
+      // 单次空页/全是重复页不再直接判「到底了」（偶发空包会让首页停在第一页，又因为内容没撑满无法滚动触发加载）。
+      // 推荐/热门要连续 3 次拿不到新卡才标记 exhausted；搜索沿用接口直接判定的逻辑。
+      if (view === 'recommend' || view === 'popular') {
+        if (fresh.length) state.emptyStreak[view] = 0;
+        else {
+          state.emptyStreak[view] = (state.emptyStreak[view] || 0) + 1;
+          if (state.emptyStreak[view] >= 3) { state.exhausted[view] = true; state.emptyStreak[view] = 0; }
+        }
+      } else if (!data.length && (state.cursor[view] || 0) > 2) {
+        state.exhausted[view] = true;
+      }
 
       if (view === state.view) {
         if (reset || !fresh.length || state.lists[view].length === fresh.length) {
@@ -466,14 +477,24 @@
     els.grid.appendChild(frag);
   }
 
+  let fillTimer = 0;
+  /** 首屏 / 窗口放大后内容没撑满时继续翻页，直到铺满或真的没有更多。
+   *  没拿到新卡（空包/网络抖动）会等 900ms 重试（最多 2 次），不再一次就停死。 */
   async function ensureFilled(view, depth = 0) {
-    if (depth > 3 || view !== state.view) return;
-    if (state.exhausted[view] || state.loading) return;
+    if (view !== state.view || depth > 6) return;
+    if (els.content.hidden || state.exhausted[view] || state.loading) return;
     if (view === 'toview' || view === 'history' || view === 'fav' || view === 'rank' || view === 'dynamic') return;
     const c = els.content;
-    if (c.scrollHeight > c.clientHeight + 80) return;
+    if (!c || c.scrollHeight > c.clientHeight + 80) return;
+    const before = state.lists[view].length;
     await loadList(view);
-    await ensureFilled(view, depth + 1);
+    if (view !== state.view) return;
+    if (c.scrollHeight > c.clientHeight + 80 || state.exhausted[view]) return;
+    if (state.lists[view].length > before) { await ensureFilled(view, depth + 1); return; }
+    if (depth < 2) {
+      clearTimeout(fillTimer);
+      fillTimer = setTimeout(() => ensureFilled(view, depth + 1), 900);
+    }
   }
 
   function makePgcCard(item, index) {
@@ -632,6 +653,8 @@
   function setActiveView(view) {
     $$('.nav-item[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
     $$('.tab').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+    // 首页的右下角悬浮刷新按钮：进其他页立刻收起并停表，回首页重新计 5 秒静止
+    syncHomeRefreshForView(view);
   }
 
   function switchView(view) {
@@ -664,6 +687,7 @@
     }
 
     if (view === 'space') {
+      syncHomeRefreshForView('space');
       els.content.hidden = true;
       $('#settingsPage').hidden = true;
       // 保留顶栏（logo + 搜索）：既和动态页一致，也给右上角三个窗口按钮让出位置
@@ -828,14 +852,6 @@
     const body = $('#mineBody');
     body.replaceChildren();
     $('#minePage').scrollTop = 0;
-
-    if (tab === 'offline') {
-      const tip = document.createElement('div');
-      tip.className = 'empty';
-      tip.textContent = '离线缓存还没做，先用 B 站客户端缓存吧';
-      body.appendChild(tip);
-      return;
-    }
 
     // 收藏单独处理：收藏夹切换 + 分页加载
     if (tab === 'fav') { await loadMineFav(); return; }
@@ -1104,6 +1120,7 @@
         if (st && st.video) st.video.pause();
       } catch { /* ignore */ }
       els.player.hidden = true;
+      syncPlayerOverlay();
     }
 
     state.spaceMid = Number(mid);
@@ -1124,6 +1141,7 @@
     // 从播放页进来的：回到播放器继续播放
     if (prev.player && P.open) {
       els.player.hidden = false;
+      syncPlayerOverlay();
       const st = currentStage();
       if (st && st.video && st.video.paused) {
         try { st.video.play(); } catch { /* ignore */ }
@@ -1911,6 +1929,14 @@
   }
 
   window.addEventListener('resize', updateStageWidth);
+  // 窗口放大 / 最大化后每行卡片变多、行数变少，内容可能突然撑不满：重新补卡
+  let fillResizeTimer = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(fillResizeTimer);
+    fillResizeTimer = setTimeout(() => {
+      if (!P.open) ensureFilled(state.view);
+    }, 140);
+  });
 
   /* ---------------------------- 播放器 ---------------------------- */
 
@@ -1932,11 +1958,19 @@
     stage.item = null;
   }
 
+  // 播放器是暗色玻璃：打开时告诉主进程把右上角三个窗口按钮换成浅色（浅色主题下也不会看不见）
+  function syncPlayerOverlay() {
+    if (window.bili.setPlayerVisible) window.bili.setPlayerVisible(!els.player.hidden);
+  }
+
   function openPlayer(list, index) {
     if (!list || !list.length) return;
     P.list = list;
     P.index = Math.max(0, Math.min(index, list.length - 1));
     P.open = true;
+    clearTimeout(homeIdleTimer);
+    homeIdleTimer = 0;
+    showHomeRefresh(false);
     P.cache.clear();
     P.views.clear();
     P.relFor = 0;
@@ -1961,6 +1995,7 @@
     stages[1].el.dataset.state = 'off';
 
     els.player.hidden = false;
+    syncPlayerOverlay();
     els.player.classList.remove('closing');
     els.player.classList.add('opening');
     requestAnimationFrame(() => {
@@ -1979,16 +2014,20 @@
   }
 
   function closePlayer() {
+    stopFastForward();
     P.open = false;
     els.player.classList.add('closing');
     const done = () => {
       els.player.hidden = true;
+      syncPlayerOverlay();
       els.player.classList.remove('closing');
       if (switchCleanup) { clearTimeout(switchCleanup); switchCleanup = null; }
       P.busy = false;
       resetStage(stages[0]);
       resetStage(stages[1]);
       saveProgress();
+      setTimeout(() => { if (!P.open) ensureFilled(state.view); }, 80);
+      scheduleHomeRefresh();
     };
     // 给退场动画留时间；无动画环境直接关
     const t = getComputedStyle(els.player).transitionDuration;
@@ -2049,6 +2088,7 @@
 
   function go(target) {
     if (P.busy || !P.open) return;
+    stopFastForward();
     const item = P.list[target];
     if (!item) return;
     const dir = target > P.index ? 1 : -1;
@@ -2142,6 +2182,7 @@
     setText('.js-time-total', fmtDur(item.duration));
     setText('.js-quality', '');
     $$('.js-like').forEach((b) => { b.dataset.on = '0'; });
+    $$('.js-coin').forEach((b) => { b.dataset.on = '0'; });
     $$('.js-fav').forEach((b) => { b.dataset.on = '0'; });
     $$('.js-follow').forEach((b) => {
       b.textContent = '关注';
@@ -2408,6 +2449,54 @@
     }
   }
 
+  /* 长按 → 快进：按住右方向键 0.32s 后 2× 播放（当前已 ≥2× 则再快一档，最高 3×），松手恢复原速；
+     短按（不足 0.32s 松手）仍是原来的 +5 秒。 */
+  let ffHold = null;
+  function stopFastForward() {
+    const ff = ffHold;
+    if (!ff) return;
+    ffHold = null;
+    if (ff.timer) clearTimeout(ff.timer);
+    const osd = $('#ffOsd');
+    if (osd) osd.hidden = true;
+    if (!ff.active) return;
+    const st = stages[ff.stageIdx];
+    if (st && st.video) {
+      st.video.playbackRate = ff.prevRate;
+      if (st.mode === 'dash' && st.audio.src) st.audio.playbackRate = ff.prevRate;
+    }
+  }
+  function startRightHold() {
+    if (ffHold) return;
+    const ff = { active: false, timer: 0, prevRate: 1, speed: 2, stageIdx: active };
+    ffHold = ff;
+    ff.timer = setTimeout(() => {
+      ff.timer = 0;
+      if (ffHold !== ff || !P.open) return;
+      const st = currentStage();
+      if (!st || !st.video.duration) return;
+      ff.active = true;
+      ff.stageIdx = active;
+      ff.prevRate = st.video.playbackRate || 1;
+      ff.speed = ff.prevRate >= 2 ? Math.min(3, ff.prevRate + 1) : 2;
+      st.video.playbackRate = ff.speed;
+      if (st.mode === 'dash' && st.audio.src) st.audio.playbackRate = ff.speed;
+      const osd = $('#ffOsd');
+      if (osd) {
+        osd.textContent = '▶▶ 快进 ' + ff.speed + '×';
+        osd.hidden = false;
+      }
+    }, 320);
+  }
+  function releaseRightHold() {
+    const ff = ffHold;
+    if (!ff) return;
+    if (ff.timer) clearTimeout(ff.timer);
+    if (ff.active) { stopFastForward(); return; }
+    ffHold = null;
+    if (P.open) seekBy(5);
+  }
+
   function seekBy(sec) {
     const s = currentStage();
     const d = s.video.duration || 0;
@@ -2668,6 +2757,8 @@
     $('#dmSpeedVal').textContent = ['慢', '适中', '快'][(st.dmSpeed ?? 2) - 1] || '适中';
     $('#dmSmartBlock').checked = st.dmSmartBlock !== false;
     $('#dmColor').checked = st.dmColor !== false;
+    const en = $('#dmEnabled');
+    if (en) en.checked = st.showDanmaku !== false;
   }
 
   function onDmSettingChange(id, val) {
@@ -2921,8 +3012,16 @@
 
   /* ---------------------------- 弹幕 ---------------------------- */
 
+  /** 清弹幕层同时把固定弹幕槽位归零：只清 DOM 不重置槽位会让旧槽位永久占满，
+   *  之后所有顶部/底部弹幕只能挤到同一个槽位 → 叠字 */
+  function resetDmSlots(stage) {
+    stage.dmTopSlots = [0, 0, 0, 0];
+    stage.dmBottomSlots = [0, 0, 0];
+  }
+
   function dmReset(stage) {
     stage.dm = null;
+    resetDmSlots(stage);
     if (stage.layer) stage.layer.replaceChildren();
     if (stage.layer) stage.layer.style.opacity = String((state.settings.dmOpacity ?? 85) / 100);
   }
@@ -2934,6 +3033,7 @@
       const list = await call(window.bili.danmaku, cid);
       if (stage.gen !== gen) return;
       stage.dm = { list, idx: 0, lastT: 0, tracks: new Array(12).fill(0), trackIdx: 0 };
+      resetDmSlots(stage);
       if (stage.layer) stage.layer.replaceChildren();
     } catch {
       dmReset(stage);
@@ -2997,14 +3097,20 @@
 
     if (item.mode === 4 || item.mode === 5) {
       el.classList.add('dm-fixed');
-      // 顶部/底部弹幕按槽位错开，否则同一时间来的几条会全叠在一行
+      // 顶部/底部弹幕按槽位错开，否则同一时间来的几条会全叠在一行。
+      // 槽位记「忙到什么时候」而不是布尔值（只清 DOM 的旧 bug 会让槽位永久占满，全部挤回第一行），
+      // 槽位全忙时宁可丢掉这一条也不复用仍在显示的槽位。
       const isTop = item.mode === 5;
       const slots = isTop
         ? (stage.dmTopSlots || (stage.dmTopSlots = [0, 0, 0, 0]))
         : (stage.dmBottomSlots || (stage.dmBottomSlots = [0, 0, 0]));
-      let idx = slots.indexOf(0);
-      if (idx < 0) idx = slots.indexOf(Math.min.apply(null, slots));
-      slots[idx] = 1;
+      const now = performance.now();
+      let idx = -1;
+      for (let i = 0; i < slots.length; i++) {
+        if (now >= (slots[i] || 0)) { idx = i; break; }
+      }
+      if (idx < 0) { el.remove(); return; }
+      slots[idx] = now + 4000;
       if (isTop) {
         el.style.top = 5 + idx * 8 + '%';
         el.style.bottom = 'auto';
@@ -3012,7 +3118,7 @@
         el.style.bottom = 8 + idx * 8 + '%';
         el.style.top = 'auto';
       }
-      el.addEventListener('animationend', () => { slots[idx] = 0; el.remove(); }, { once: true });
+      el.addEventListener('animationend', () => el.remove(), { once: true });
       layer.appendChild(el);
       return;
     }
@@ -3039,6 +3145,7 @@
     if (!layer) return;
     if (!state.settings.showDanmaku || !d || !d.list.length) {
       if (layer.childElementCount) layer.replaceChildren();
+      resetDmSlots(stage);
       return;
     }
     const v = stage.video;
@@ -3048,6 +3155,7 @@
     const t = v.currentTime;
     if (t < d.lastT - 0.6 || t > d.lastT + 2.5) {
       layer.replaceChildren();
+      resetDmSlots(stage);
       d.idx = lowerBound(d.list, t - 0.3);
       d.lastT = t;
       return;
@@ -3143,15 +3251,26 @@
 
   /* ---------------------------- 图片查看 ---------------------------- */
 
+  let lightboxTimer = 0;
   function openLightbox(src) {
     if (!src) return;
+    clearTimeout(lightboxTimer);
+    const box = $('#imgLightbox');
+    box.classList.remove('closing');
     $('#imgLightboxImg').src = src;
-    $('#imgLightbox').hidden = false;
+    box.hidden = false;
   }
 
   function closeLightbox() {
-    $('#imgLightbox').hidden = true;
-    $('#imgLightboxImg').removeAttribute('src');
+    const box = $('#imgLightbox');
+    if (box.hidden || box.classList.contains('closing')) return;
+    box.classList.add('closing');
+    clearTimeout(lightboxTimer);
+    lightboxTimer = setTimeout(() => {
+      box.hidden = true;
+      box.classList.remove('closing');
+      $('#imgLightboxImg').removeAttribute('src');
+    }, 170);
   }
 
   /* ---------------------------- 评论 ---------------------------- */
@@ -3508,6 +3627,7 @@
           try {
             await call(window.bili.favoriteTo, item.aid, f.id);
             $$('.js-fav').forEach((b) => { b.dataset.on = '1'; });
+            pulseActs('.js-fav');
             hideModal(els.favModal);
             toast(`已收藏到「${f.name}」`);
           } catch (e) {
@@ -3552,14 +3672,27 @@
     } catch (e) { needLogin(e) || toast(e.message || '操作失败'); }
   }
 
+  /** 一键三连 / 投币 / 收藏成功时让对应图标弹一下（三个位置的同名按钮一起） */
+  function pulseActs(sel) {
+    $$(sel).forEach((b) => {
+      b.classList.remove('act-pop');
+      void b.offsetWidth;
+      b.classList.add('act-pop');
+      clearTimeout(b._popTimer);
+      b._popTimer = setTimeout(() => b.classList.remove('act-pop'), 620);
+    });
+  }
+
   async function doCoin() {
     const item = currentStage().item;
     if (!item) return;
     try {
       await call(window.bili.coin, item.aid, 2, false);
+      $$('.js-coin').forEach((b) => { b.dataset.on = '1'; });
+      pulseActs('.js-coin');
       toast('已投 2 枚硬币');
       const v = await call(window.bili.view, item.aid).catch(() => null);
-      if (v) setText('.js-coin-count', fmtNum(v.stat.coin));
+      if (v && v.stat) setText('.js-coin-count', fmtNum(v.stat.coin));
     } catch (e) { needLogin(e) || toast(e.message || '投币失败'); }
   }
 
@@ -3585,6 +3718,8 @@
     // 投币 2 枚
     try {
       await call(window.bili.coin, item.aid, 2, false);
+      $$('.js-coin').forEach((b) => { b.dataset.on = '1'; });
+      pulseActs('.js-coin');
       done.push('投币');
     } catch (e) {
       firstErr = firstErr || e.message || '投币失败';
@@ -3594,6 +3729,7 @@
       try {
         await call(window.bili.favorite, item.aid);
         $$('.js-fav').forEach((b) => { b.dataset.on = '1'; });
+        pulseActs('.js-fav');
         done.push('收藏');
       } catch (e) {
         firstErr = firstErr || e.message || '收藏失败';
@@ -3605,8 +3741,10 @@
       setText('.js-coin-count', fmtNum(v.stat.coin) || '投币');
       setText('.js-fav-count', fmtNum(v.stat.favorite) || '收藏');
     }
-    if (done.length) toast('一键三连：' + done.join(' + '));
-    else if (firstErr && !/已/.test(firstErr)) toast(firstErr);
+    if (done.length) {
+      const extra = firstErr && !/已/.test(firstErr) ? `（${firstErr}）` : '';
+      toast('一键三连：' + done.join(' + ') + extra);
+    } else if (firstErr && !/已/.test(firstErr)) toast(firstErr);
     else toast('已经三连过啦');
   }
 
@@ -4000,10 +4138,10 @@
     e.preventDefault();
     submitSearch(els.searchInput.value.trim());
   });
-  els.searchInput.addEventListener('focus', () => {
-    renderSearchPanel();
-    $('#searchPanel').hidden = false;
-  });
+  els.searchInput.addEventListener('focus', () => openSearchPanel());
+  // 中文输入法组合中（还没选字，输入框里是拼音）也要及时出候选：不再等 compositionend
+  els.searchInput.addEventListener('input', () => syncSearchPanelContent());
+  els.searchInput.addEventListener('compositionend', () => syncSearchPanelContent());
   $('#spClear').onclick = (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -4012,8 +4150,7 @@
   };
   document.addEventListener('click', (e) => {
     if (e.target.closest('#searchForm') || e.target.closest('#searchPanel')) return;
-    const panel = $('#searchPanel');
-    if (panel && !panel.hidden) panel.hidden = true;
+    hideSearchPanel();
   });
 
   /* ---------------------------- 搜索面板（历史 + 热搜） ---------------------------- */
@@ -4037,6 +4174,10 @@
   function renderSearchPanel() {
     const panel = $('#searchPanel');
     if (!panel) return;
+    const sugSec = $('#spSugSec');
+    if (sugSec) sugSec.hidden = true;
+    const hotSec = $('#spHotSec');
+    if (hotSec) hotSec.hidden = false;
     const hist = getSearchHistory();
     const histWrap = $('#spHistory');
     const histSec = $('#spHistorySec');
@@ -4050,7 +4191,7 @@
         b.className = 'sp-chip';
         b.textContent = kw;
         b.title = kw;
-        b.onclick = () => { panel.hidden = true; submitSearch(kw); };
+        b.onclick = () => submitSearch(kw);
         histWrap.appendChild(b);
       });
     }
@@ -4068,7 +4209,7 @@
         loadHotwords().then(() => {
           renderSearchPanel.loading = false;
           const pn = $('#searchPanel');
-          if (pn && !pn.hidden) renderSearchPanel();
+          if (pn && !pn.hidden && !els.searchInput.value.trim()) renderSearchPanel();
         });
       }
     } else {
@@ -4081,12 +4222,121 @@
         sp.textContent = kw;
         sp.title = kw;
         b.append(n, sp);
-        b.onclick = () => { panel.hidden = true; submitSearch(kw); };
+        b.onclick = () => submitSearch(kw);
         hotWrap.appendChild(b);
       });
     }
   }
 
+
+  /* ---------------- 搜索面板：开合动画 + 输入建议（中文/拼音） ---------------- */
+
+  let searchPanelCloseTimer = 0;
+  let searchSugTimer = 0;
+  let searchSugSeq = 0;
+
+  function openSearchPanel() {
+    const panel = $('#searchPanel');
+    if (!panel) return;
+    clearTimeout(searchPanelCloseTimer);
+    panel.classList.remove('closing');
+    panel.hidden = false;
+    syncSearchPanelContent();
+  }
+
+  function hideSearchPanel(instant) {
+    const panel = $('#searchPanel');
+    if (!panel || panel.hidden || panel.classList.contains('closing')) return;
+    clearTimeout(searchSugTimer);
+    clearTimeout(searchPanelCloseTimer);
+    if (instant) {
+      panel.hidden = true;
+      panel.classList.remove('closing');
+      return;
+    }
+    panel.classList.add('closing');
+    searchPanelCloseTimer = setTimeout(() => {
+      panel.hidden = true;
+      panel.classList.remove('closing');
+    }, 150);
+  }
+
+  function syncSearchPanelContent() {
+    const q = els.searchInput.value.trim();
+    const sugSec = $('#spSugSec');
+    if (!q) {
+      clearTimeout(searchSugTimer);
+      searchSugSeq += 1;
+      renderSearchPanel();
+      if (sugSec) sugSec.hidden = true;
+      return;
+    }
+    const histSec = $('#spHistorySec');
+    const hotSec = $('#spHotSec');
+    if (histSec) histSec.hidden = true;
+    if (hotSec) hotSec.hidden = true;
+    if (sugSec) sugSec.hidden = false;
+    const box = $('#spSug');
+    if (box && !box.childElementCount) {
+      const p = document.createElement('div');
+      p.className = 'sp-empty';
+      p.textContent = '搜索建议加载中…';
+      box.replaceChildren(p);
+    }
+    clearTimeout(searchSugTimer);
+    const seq = ++searchSugSeq;
+    searchSugTimer = setTimeout(async () => {
+      let list = [];
+      try { list = await call(window.bili.searchSuggest, q); } catch { list = []; }
+      if (seq !== searchSugSeq) return;
+      if (els.searchInput.value.trim() !== q) return;
+      renderSearchSuggestions(list, q);
+    }, 120);
+  }
+
+  function decodeSugEntities(str) {
+    return String(str || '')
+      .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'");
+  }
+
+  /** B 站返回的 name 带 <em class="suggest_high_light"> 高亮：按文本节点拆开渲染，不直接 innerHTML */
+  function appendSugName(el, raw) {
+    const s = String(raw || '');
+    const re = /<em class="suggest_high_light">([\s\S]*?)<\/em>/g;
+    let last = 0;
+    let m;
+    while ((m = re.exec(s))) {
+      if (m.index > last) el.appendChild(document.createTextNode(decodeSugEntities(s.slice(last, m.index))));
+      const em = document.createElement('em');
+      em.className = 'sp-sug-hi';
+      em.textContent = decodeSugEntities(m[1]);
+      el.appendChild(em);
+      last = re.lastIndex;
+    }
+    if (last < s.length) el.appendChild(document.createTextNode(decodeSugEntities(s.slice(last))));
+  }
+
+  function renderSearchSuggestions(list, q) {
+    const box = $('#spSug');
+    if (!box) return;
+    box.replaceChildren();
+    if (!list || !list.length) {
+      const p = document.createElement('div');
+      p.className = 'sp-empty';
+      p.textContent = `没有搜索建议，回车直接搜索「${q}」`;
+      box.appendChild(p);
+      return;
+    }
+    list.forEach((it) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sp-sug-item';
+      appendSugName(b, it.name || it.value);
+      b.onclick = () => submitSearch(it.value);
+      box.appendChild(b);
+    });
+  }
 
   /* ---------------------------- 关注按钮 ---------------------------- */
 
@@ -4303,13 +4553,13 @@
     if (!kw) return;
     // 输入的是 B 站链接：解析后直接播放
     if (looksLikeBiliLink(kw)) {
-      $('#searchPanel').hidden = true;
+      hideSearchPanel(true);
       els.searchInput.blur();
       openVideoFromLink(kw);
       return;
     }
     pushSearchHistory(kw);
-    $('#searchPanel').hidden = true;
+    hideSearchPanel(true);
     // 换了关键词，上一张 UP 主卡片先收起来，等新卡片加载出来
     const upBox = $('#upCard');
     upBox.hidden = true;
@@ -4323,6 +4573,85 @@
     switchView('search');
   }
 
+  /* 首页右下角悬浮刷新按钮：首页无任何操作 5 秒后淡入；操作后淡出并重新计时（移动到它身上不收起，方便点） */
+  const HOME_REFRESH_IDLE_MS = 5000;
+  let homeIdleTimer = 0;
+  let homeRefreshShown = false;
+
+  function homeRefreshAllowed() {
+    return (state.view === 'recommend' || state.view === 'popular')
+      && !P.open && !els.content.hidden
+      && $('#minePage').hidden && $('#dynPage').hidden && $('#spacePage').hidden && $('#settingsPage').hidden;
+  }
+
+  function showHomeRefresh(on) {
+    const btn = $('#homeRefresh');
+    if (!btn) return;
+    homeRefreshShown = Boolean(on);
+    btn.classList.toggle('show', homeRefreshShown);
+    if (!on) btn.classList.remove('spin');
+  }
+
+  function cancelHomeRefresh() {
+    clearTimeout(homeIdleTimer);
+    homeIdleTimer = 0;
+    showHomeRefresh(false);
+  }
+
+  function scheduleHomeRefresh() {
+    clearTimeout(homeIdleTimer);
+    homeIdleTimer = 0;
+    if (homeRefreshShown || !homeRefreshAllowed()) return;
+    homeIdleTimer = setTimeout(() => {
+      homeIdleTimer = 0;
+      if (homeRefreshAllowed()) showHomeRefresh(true);
+    }, HOME_REFRESH_IDLE_MS);
+  }
+
+  function syncHomeRefreshForView(view) {
+    clearTimeout(homeIdleTimer);
+    homeIdleTimer = 0;
+    showHomeRefresh(false);
+    if (view === 'recommend' || view === 'popular') scheduleHomeRefresh();
+  }
+
+  function noteHomeActivity(e, hideShown) {
+    if (e && e.target && e.target.closest && e.target.closest('#homeRefresh')) return;
+    if (homeRefreshShown) {
+      if (!hideShown) return; // 已显示时单纯移动鼠标不收起，方便点到按钮
+      showHomeRefresh(false);
+    }
+    if (homeRefreshAllowed()) scheduleHomeRefresh();
+  }
+
+  async function refreshHomeFeed() {
+    const view = state.view;
+    if (view !== 'recommend' && view !== 'popular' || P.open) return;
+    state.exhausted[view] = false;
+    state.emptyStreak[view] = 0;
+    els.content.scrollTop = 0;
+    await loadList(view, true);
+    await ensureFilled(view);
+    toast(view === 'recommend' ? '推荐已刷新' : '热门已刷新');
+  }
+
+  $('#homeRefresh').onclick = async () => {
+    const btn = $('#homeRefresh');
+    if (btn.classList.contains('spin')) return;
+    btn.classList.add('spin');
+    await refreshHomeFeed();
+    await new Promise((r) => setTimeout(r, 320));
+    btn.classList.remove('spin');
+    showHomeRefresh(false);
+    scheduleHomeRefresh();
+  };
+
+  // 任意操作都会重新计 5 秒（点击/滚轮/按键/触摸还会收起已显示的按钮）
+  window.addEventListener('pointermove', (e) => noteHomeActivity(e, false), { passive: true });
+  ['pointerdown', 'wheel', 'keydown', 'touchstart'].forEach((evt) => {
+    window.addEventListener(evt, (e) => noteHomeActivity(e, true), { passive: true, capture: true });
+  });
+  els.content.addEventListener('scroll', () => noteHomeActivity(null, true), { passive: true });
   $('#mineTabs').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-tab]');
     if (b) loadMineTab(b.dataset.tab);
@@ -4492,19 +4821,23 @@
       submitSearch(kw);
     };
   });
-  $('#dmToggle').onclick = () => {
-    const on = !state.settings.showDanmaku;
+  /** 弹幕总开关：竖屏图标 / 剧场弹幕设置面板里的复选框 / 设置页下拉 都走这里 */
+  function applyDanmakuEnabled(on) {
     patch({ showDanmaku: on });
     $('#dmToggle').classList.toggle('off', !on);
     const b2 = $('#dmBtn2');
     if (b2) b2.classList.toggle('off', !on);
-    stages.forEach((st) => { if (st.layer) st.layer.replaceChildren(); });
+    const en = $('#dmEnabled');
+    if (en && en.checked !== on) en.checked = on;
+    stages.forEach((st) => { if (st.layer) st.layer.replaceChildren(); resetDmSlots(st); });
     if (on) {
       const st = currentStage();
       if (st.item && st.item.cid) loadDanmaku(st, st.item.cid);
     }
     toast(on ? '弹幕已开' : '弹幕已关');
-  };
+  }
+  $('#dmToggle').onclick = () => applyDanmakuEnabled(!state.settings.showDanmaku);
+  $('#dmEnabled').addEventListener('change', (e) => applyDanmakuEnabled(e.target.checked));
   $('#favClose').onclick = () => hideModal(els.favModal);
   els.favModal.onclick = (e) => { if (e.target.id === 'favModal') hideModal(els.favModal); };
   $('#cmtMore').onclick = () => {
@@ -4667,6 +5000,8 @@
 
     if (e.key === 'Escape') {
       if (!$('#loginModal').hidden) { closeLogin(); return; }
+      const sp = $('#searchPanel');
+      if (sp && !sp.hidden) { hideSearchPanel(true); els.searchInput.blur(); return; }
       if (P.open) {
         if (state.fullscreen) { toggleFullscreen(); return; }
         closePlayer();
@@ -4685,7 +5020,7 @@
       else if (k === 'ArrowDown' || k === 'PageDown') { e.preventDefault(); seekNext(1); }
       else if (k === 'ArrowUp' || k === 'PageUp') { e.preventDefault(); seekNext(-1); }
       else if (k === ' ') { e.preventDefault(); togglePlay(); }
-      else if (k === 'ArrowRight') { e.preventDefault(); seekBy(5); }
+      else if (k === 'ArrowRight') { e.preventDefault(); if (!e.repeat) startRightHold(); }
       else if (k === 'ArrowLeft') { e.preventDefault(); seekBy(-5); }
       else if (k >= '0' && k <= '9') { e.preventDefault(); seekPercent(Number(k) / 10); }
       else if (k === '[') changeRate(-1);
@@ -4704,12 +5039,21 @@
     } else {
       if (e.key === 'r' || e.key === 'R') {
         state.exhausted[state.view] = false;
+        state.emptyStreak[state.view] = 0;
         loadList(state.view, true).then(() => ensureFilled(state.view));
         toast('已刷新');
       }
       if (e.key === '/') { e.preventDefault(); els.searchInput.focus(); }
     }
   });
+
+  document.addEventListener('keyup', (e) => {
+    if (e.key === 'ArrowRight' && ffHold) {
+      e.preventDefault();
+      releaseRightHold();
+    }
+  });
+  window.addEventListener('blur', () => stopFastForward());
 
   $('#layoutSelect').onchange = (e) => {
     patch({ layout: e.target.value });
@@ -4798,9 +5142,13 @@
   };
   $('#reportSelect').onchange = (e) => patch({ reportProgress: e.target.checked });
   $('#dmSelect').onchange = (e) => {
-    patch({ showDanmaku: e.target.checked });
-    $('#dmToggle').classList.toggle('off', !e.target.checked);
-    if (!e.target.checked) stages.forEach((st) => { if (st.layer) st.layer.replaceChildren(); });
+    const on = e.target.checked;
+    patch({ showDanmaku: on });
+    $('#dmToggle').classList.toggle('off', !on);
+    const b2 = $('#dmBtn2');
+    if (b2) b2.classList.toggle('off', !on);
+    const en = $('#dmEnabled');
+    if (en) en.checked = on;
   };
 
   $('#loginClose').onclick = closeLogin;
@@ -4830,6 +5178,8 @@
     $('#dmToggle').classList.toggle('off', state.settings.showDanmaku === false);
     const dm2 = $('#dmBtn2');
     if (dm2) dm2.classList.toggle('off', state.settings.showDanmaku === false);
+    const dmEn = $('#dmEnabled');
+    if (dmEn) dmEn.checked = state.settings.showDanmaku !== false;
     const wave = $('#muteWave');
     if (wave) wave.style.opacity = state.settings.muted ? '0.2' : '1';
     els.player.classList.toggle('fit-cover', state.settings.fit === 'cover');
@@ -4864,6 +5214,7 @@
     await refreshAccount();
     await loadList('recommend', true);
     await ensureFilled('recommend');
+    scheduleHomeRefresh();
     loadHotwords();
     if (!state.profile) {
       setTimeout(() => toast('未登录：先刷通用推荐，扫码登录后才是你手机上的算法', 3800), 900);
@@ -4879,6 +5230,6 @@
     });
   }
 
-  window.__debug = { state, P, stages, go, openPlayer, switchStage, submitSearch, showPanel, showEnd, toggleFullscreen, applyLayout, switchView, applyMicaStrength, syncMicaStrengthUi, loadSettingsForm, space, openSpace, setSpaceTab, openSpaceSeason, loadUpCard };
+  window.__debug = { state, P, stages, go, openPlayer, switchStage, submitSearch, showPanel, showEnd, toggleFullscreen, applyLayout, switchView, applyMicaStrength, syncMicaStrengthUi, loadSettingsForm, space, openSpace, setSpaceTab, openSpaceSeason, loadUpCard, homeRefresh: { show: showHomeRefresh, schedule: scheduleHomeRefresh, allowed: homeRefreshAllowed } };
   boot();
 })();

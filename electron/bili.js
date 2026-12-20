@@ -301,6 +301,30 @@ async function getRelated(bvid) {
   }));
 }
 
+/** 搜索建议（B 站搜索框同款接口）：输入中文或拼音都返回候选项；
+ *  name 里带 <em class="suggest_high_light"> 高亮标记，渲染层按文本节点安全解析 */
+async function searchSuggest(term) {
+  const q = String(term || '').trim();
+  if (!q) return [];
+  let d = null;
+  try {
+    d = await request('https://api.bilibili.com/x/web-interface/suggest', { query: { term: q } });
+  } catch {
+    return [];
+  }
+  const tag = (d && d.result && d.result.tag) || [];
+  const out = [];
+  const seen = new Set();
+  for (const t of tag) {
+    const value = String(t.value || t.term || '').trim();
+    if (!value || seen.has(value)) continue;
+    seen.add(value);
+    out.push({ value, name: String(t.name || value) });
+    if (out.length >= 10) break;
+  }
+  return out;
+}
+
 async function search(keyword, page = 1) {
   const q = await wbiQuery({
     search_type: 'video',
@@ -1142,13 +1166,20 @@ function parseDynamic(it) {
   const stat = mod.module_stat || {};
   const major = dyn.major || {};
   const archive = major.archive || null;
+  const opus = major.opus || null;
 
   const pics = [];
   if (major.draw && Array.isArray(major.draw.items)) {
     for (const p of major.draw.items) if (p.src) pics.push(https(p.src));
   }
-  if (major.opus && Array.isArray(major.opus.pics)) {
-    for (const p of major.opus.pics) if (p.url) pics.push(https(p.url));
+  if (opus && Array.isArray(opus.pics)) {
+    for (const p of opus.pics) if (p.url) pics.push(https(p.url));
+  }
+  // 图文动态（新版 OPUS）：接口不带 features=itemOpusStyle 时会退回 MAJOR_TYPE_DRAW 且 desc 为 null，
+  // 文字整段丢失。带参数后正文在 opus.title / opus.summary.text，desc 仍是空的。
+  let text = (dyn.desc && dyn.desc.text) || '';
+  if (!text && opus) {
+    text = [opus.title, opus.summary && opus.summary.text].filter(Boolean).join('\n');
   }
 
   return {
@@ -1162,7 +1193,7 @@ function parseDynamic(it) {
       vip: Boolean(author.vip && author.vip.vipStatus === 1),
     },
     liked: Boolean(it.modules && it.modules.module_stat && it.modules.module_stat.like && it.modules.module_stat.like.status),
-    text: (dyn.desc && dyn.desc.text) || '',
+    text,
     archive: archive
       ? {
           aid: archive.aid,
@@ -1330,7 +1361,7 @@ async function getSeasonArchives(mid, seasonId, pn = 1, ps = 30) {
 async function getSpaceDynamic(mid, offset = '') {
   if (!mid) return { list: [], offset: '' };
   const d = await request('https://api.bilibili.com/x/polymer/web-dynamic/v1/feed/space', {
-    query: { host_mid: mid, offset, timezone_offset: -480 },
+    query: { host_mid: mid, offset, timezone_offset: -480, features: 'itemOpusStyle' },
   });
   return {
     list: (d.items || []).map(parseDynamic),
@@ -1342,7 +1373,7 @@ async function getSpaceDynamic(mid, offset = '') {
 async function getDynamicFeed(type = 'all', page = 1) {
   requireLogin();
   const d = await request('https://api.bilibili.com/x/polymer/web-dynamic/v1/feed/all', {
-    query: { type, page, timezone_offset: -480 },
+    query: { type, page, timezone_offset: -480, features: 'itemOpusStyle' },
   });
   return (d.items || []).map(parseDynamic);
 }
@@ -1444,6 +1475,7 @@ module.exports = {
   getPopular,
   getRelated,
   search,
+  searchSuggest,
   searchUpCard,
   getPlayUrl,
   getView,
