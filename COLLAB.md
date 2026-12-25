@@ -167,3 +167,24 @@
 - 刷新键从顶栏 tabs 移到屏幕右下角悬浮圆按钮：`#homeRefresh` 固定 `right:24px; bottom:24px; 42×42 圆形`，暗色深玻璃/浅色白玻璃 + 20px 刷新箭头（同稍后再看角标质感），hover 粉底白图标；首页（推荐/热门）**无任何操作 5 秒后淡入**（`opacity/translateY/scale` 过渡），操作（pointerdown/wheel/keydown/touchstart/滚动）淡出并重计 5 秒，单纯 pointermove 只重置计时、已显示时不收起（方便点到）；进其他页/开播放器收起，关播放器/回首页重新计时；点击转一圈并调用 `refreshHomeFeed()`（重置列表、第 1 页重拉、补满、toast）。实测 `allowed=true` 5.4s 后 `.show` / opacity 1 / pointer-events auto，rect [1035,636,1077,678]（1101×702，右/下各留 24px）；`__debug.homeRefresh` 暴露调试方法
 - 修固定弹幕叠字（顶部/底部 again）：根因 `spawnDanmaku` 固定弹幕槽位用布尔数组，只在 `animationend` 复位；但 `layer.replaceChildren()`（`dmReset`/`loadDanmaku`/切 seek/关弹幕）清 DOM 不触发 animationend → 槽位永久为 1 → 全落到 `Math.min` 的 0 号槽同一行。改为槽位记录「忙到的时间戳(now+4000)」，挑第一个空闲槽，全忙时直接丢弃该条不再复用；新增 `resetDmSlots(stage)` 在 dmReset/loadDanmaku/tick 清层/弹幕开关清层时重置；animationend 只移除元素
 - README 刷新键说明同步更新为右下角 5 秒淡入悬浮按钮
+
+## 2026-12-20 15:12 · WorkBuddy（Hunyuan）
+- v1.2.0 发版（新功能 +0.1.0，上次发布 v1.1.1）：版本号六处已是 1.2.0（开发方同步好），工作区干净、语法检查通过（7 个 js node --check）、55 个受控文件
+- 产物：`release/BiliFlow-Setup-1.2.0.exe`（107,024,671 B，sha256 9989616887e7bafca2054d991657ea7de40a46922de80c517c663f2d3ca2453f）；`release/BiliFlow-Portable-1.2.0-win32-x64.zip`（143,340,056 B，sha256 4bd1136c678dfe56ba8d24cdc0facc06a37996139707d429527927a566517e8b）
+- GitHub：远端 main `bb0b950` → `140eaed`（55 文件快照）；Release `v1.2.0` id 489784523（https://github.com/Francis442024/BiliFlow/releases/tag/v1.2.0），标题/正文完全照抄 Francis 发版包（新增 10 项 + 修复 8 项）；非 draft/prerelease/make_latest；两附件 uploaded、size/digest 与本地一致；`/releases/latest` 返回 v1.2.0，远端 tree 63 = 55 文件 + 8 目录
+- 本机安装版：`D:\SYSTEM\BiliVertical-Lite\BiliFlow` 静默覆盖到 ProductVersion=1.2.0.0、reg DisplayVersion=1.2.0、app.asar 2,306,471 B、自动拉起 4 个进程（主窗口 Bili Vertical）
+- 坑：第一次用 Git Bash 直跑安装器耗时 6 分 20s、exit=1、本机没装上；原因是静默安装仍需 Francis 手动点一下系统确认（SmartScreen/提权），等待超时。Francis 明确：以后每次启动安装器后提醒他点一下即可，不要反复重试、也不要每次重新测试安装结果。
+
+## 2026-12-25 22:50 · WorkBuddy（DeepSeek-V4.1-Flash）
+- 版本号规则：按「上次 GitHub 上传为基准」累积，两次上传之间所有改动算同一版、开发期间不改版本号；下次上传只修 bug → 上一版 +0.0.1，有新功能 → +0.1.0（`package.json` 保持 1.2.0 未动）；同步到 `发布与维护手册.md` / `项目说明与开发须知.md` / 项目记忆
+- 简介栏补全：`getView` 改走 `/x/web-interface/view/detail` 映射 `staff`（多人合作创作团队）与 `tags`；`renderSideExtras` 渲染「创作团队 N人」横向头像/昵称（大会员粉）/角色（点击进内置空间）+ 标签胶囊；`.side-desc` 去掉 `max-height:120px; overflow:hidden` 常驻截断；简介栏顺序改为 创作团队 → 标签 → 完整简介
+- 弹幕颜色：确认原逻辑正常（实测 `rgb(0,152,67)` 等彩色生效，`dmColor=true`）；`hexColor` 加 `& 0xffffff`
+- 弹幕变多 + 散乱：`loadDanmaku(stage,cid,aid,duration)` 带上 aid/duration；`getDanmaku` 在 XML 截断（>=1000）时按 6 分钟分段拉 `/x/v2/dm/web/seg.so` protobuf（`parseDanmakuSeg` 取 field 1 消息内 2/3/4/5/7/12）合并去重，上限 20000（大弹幕量视频 3600 → 4727 条，26 种颜色）；渲染去掉固定轨道，改 `pickDmY` 连续随机纵向散点（扣除仍在让尾的硬占区，剩余缝隙按长度加权随机；只差 ≤520ms 的软重叠允许），字号上限 14~28；`tickDanmaku` 每帧 30→60、子节点上限 60→160、`dmSpeed` 真正生效（92/120/156 px/s）
+- 官方表情包：`bili.js` 评论映射 `emotes`（`content.emote` → token:url），新增 `getEmotePanel`（`/x/emote/user/panel/web?business=reply`）与 IPC `emotePanel`；`appendEmoteText` 把 `[表情]` 渲染为 `.cmt-emoji`（视频评论/楼中楼/动态评论/动态正文/弹幕 `.dm-emoji`）；视频评论与动态评论输入增加表情按钮 + 共享毛玻璃 `#emojiPanel`（官方 5 个包 tab、点击插入 token、点外/Esc 关闭）
+- 验证：示例 BV1LSSTzdEmF 侧栏 crew 4 人（阿萨Aza/UP主、Evalia-爱娃/编曲、小猪码头/曲绘、瓷小鱼/视频制作）+ 9 个 tag + 简介 300 字全显（408px）；热门视频评论 20 条含 10 个官方表情图；表情面板 5 tab / 227 项、点击插入 `[doge_金箍]`；弹幕彩色生效；大弹幕量视频 4727 条 / 26 色；散乱弹幕截图确认；临时脚本与 `chk-*` 截图已删；未动 `D:/SYSTEM/BiliVertical-Lite/BiliFlow`
+- 坑：`parseDanmakuSeg` 里 `off += varint()` 会因 varint 内部已改 `off` 而错位（坏 wire type / 漏弹幕），必须先 `const l = varint(); off += l`；当前待发改动仍未发版
+
+## 2026-12-25 22:58 · WorkBuddy（DeepSeek-V4.1-Flash）
+- 版本号：Francis 指示「叠加版本号」——恢复按改动叠加（新功能 +0.1.0 / 修 bug +0.0.1，取代上一轮写的累积制）。本轮累积改动（简介栏补全 + 弹幕散乱/补全 + 官方表情包，含新功能）定为 **1.3.0**；同步 `package.json`、`package-lock.json` 根两处（1447/2462/3249/3438 是 decamelize/gopd/pend/pvutils 依赖未动）、`src/index.html` `.about-foot`、`scripts/pack.js`、`README.md`（徽章/下载文件名/页脚）、`PRODUCT-OVERVIEW.md`；本地提交 `c375ef8`
+- 发布方式（Francis 选择）：**只本地升版本号**——未打包、未更新 `D:/SYSTEM/BiliVertical-Lite/BiliFlow`、未推 GitHub、未发 Release
+- 已确认的发版文案（下次发版直接用）：标题 `BiliFlow v1.3.0 · 简介补全与弹幕升级`；正文：定位句「最适合 Windows 11 的全局 Mica 效果的移动端算法的 B 站客户端」；新增 = 简介栏补全（创作团队头像/昵称/分工，可点进空间；视频标签；完整简介不再截断）、弹幕散乱布局（去掉固定轨道随机落点）、大弹幕量视频补全（分段 protobuf 去重合并，示例 3600 → 4727 条）、官方表情包（评论/楼中楼/动态/弹幕 `[表情]` 渲染为官方图 + 视频评论/动态评论输入框表情按钮与官方表情面板）；优化 = 弹幕同屏上限与生成频率提高、弹幕速度设置生效、弹幕字号上限 28；修复 = 彩色弹幕颜色值 `& 0xffffff` 保护；下载 = `BiliFlow-Setup-1.3.0.exe`（约 102 MB）、`BiliFlow-Portable-1.3.0-win32-x64.zip`（约 137 MB）；尾注 = 未签名 SmartScreen 提示、个人开源项目与哔哩哔哩官方无关、MIT 遵守 ATTRIBUTION.md

@@ -1424,7 +1424,8 @@ function registerIpc() {
       return false;
     }
   });
-  wrap('danmaku', (cid) => bili.getDanmaku(cid));
+  wrap('danmaku', (cid, aid, duration) => bili.getDanmaku(cid, aid, duration));
+  wrap('emotePanel', () => bili.getEmotePanel());
   wrap('comments', (aid, pn, sort, upMid, type) => bili.getComments(aid, pn, sort, upMid, type));
   wrap('dynComments', (oid, pn) => bili.getDynComments(oid, pn));
   wrap('replies', (aid, root, pn) => bili.getReplies(aid, root, pn));

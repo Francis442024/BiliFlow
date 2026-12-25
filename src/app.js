@@ -264,6 +264,181 @@
     return `hsl(${h}, 52%, 48%)`;
   }
 
+  /* ---------------------------- B 站官方表情包 ---------------------------- */
+
+  let emojiPackages = null; // [{ id, name, emotes: [{ text, url }] }]
+  let emojiPackagesPromise = null;
+  let emojiMap = null; // token -> url（全局，供评论与弹幕里的 [表情] 使用）
+  let emojiActivePkg = 0;
+  let emojiTargetInput = null;
+
+  async function loadEmojiPackages() {
+    if (emojiPackages && emojiPackages.length) return emojiPackages;
+    if (emojiPackagesPromise) return emojiPackagesPromise;
+    emojiPackagesPromise = call(window.bili.emotePanel)
+      .then((list) => {
+        emojiPackages = Array.isArray(list) ? list : [];
+        emojiMap = {};
+        for (const p of emojiPackages) {
+          for (const e of (p.emotes || [])) {
+            if (e.text && e.url && !emojiMap[e.text]) emojiMap[e.text] = e.url;
+          }
+        }
+        return emojiPackages;
+      })
+      .catch(() => {
+        emojiPackages = emojiPackages || [];
+        return emojiPackages;
+      })
+      .finally(() => { emojiPackagesPromise = null; });
+    return emojiPackagesPromise;
+  }
+
+  function getEmojiMap() {
+    return emojiMap && Object.keys(emojiMap).length ? emojiMap : null;
+  }
+
+  /** 把文本里的 [表情名] 换成官方表情图；没有匹配时保持纯文本 */
+  function appendEmoteText(el, text, emotes, cls = 'cmt-emoji') {
+    const s = String(text || '');
+    const map = Object.assign({}, getEmojiMap() || {}, emotes || {});
+    if (!s || s.indexOf('[') < 0 || !Object.keys(map).length) {
+      el.textContent = s;
+      return;
+    }
+    const re = /\[[^\[\]\n]{1,24}\]/g;
+    let m;
+    let last = 0;
+    let frag = null;
+    while ((m = re.exec(s))) {
+      const url = map[m[0]];
+      if (!url) continue;
+      if (!frag) frag = document.createDocumentFragment();
+      if (m.index > last) frag.appendChild(document.createTextNode(s.slice(last, m.index)));
+      const img = document.createElement('img');
+      img.className = cls;
+      img.src = url;
+      img.alt = m[0];
+      img.title = m[0];
+      img.loading = 'lazy';
+      img.referrerPolicy = 'no-referrer';
+      frag.appendChild(img);
+      last = m.index + m[0].length;
+    }
+    if (!frag) {
+      el.textContent = s;
+      return;
+    }
+    if (last < s.length) frag.appendChild(document.createTextNode(s.slice(last)));
+    el.replaceChildren(frag);
+  }
+
+  function closeEmojiPanel() {
+    const panel = $('#emojiPanel');
+    if (panel) panel.hidden = true;
+    emojiTargetInput = null;
+  }
+
+  function positionEmojiPanel(btn) {
+    const panel = $('#emojiPanel');
+    if (!panel || !btn) return;
+    const r = btn.getBoundingClientRect();
+    const w = panel.offsetWidth || 348;
+    const h = panel.offsetHeight || 296;
+    let left = r.left;
+    if (left + w > innerWidth - 10) left = innerWidth - w - 10;
+    if (left < 10) left = 10;
+    let top = r.top - h - 8;
+    if (top < 10) top = Math.min(innerHeight - h - 10, r.bottom + 8);
+    panel.style.left = Math.round(left) + 'px';
+    panel.style.top = Math.round(top) + 'px';
+  }
+
+  function renderEmojiTabs() {
+    const tabs = $('#emojiTabs');
+    if (!tabs) return;
+    tabs.replaceChildren();
+    if (!emojiPackages || !emojiPackages.length) return;
+    if (emojiActivePkg >= emojiPackages.length) emojiActivePkg = 0;
+    emojiPackages.forEach((p, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'emoji-tab' + (i === emojiActivePkg ? ' active' : '');
+      b.textContent = p.name || `表情 ${i + 1}`;
+      b.onclick = (ev) => {
+        ev.stopPropagation();
+        emojiActivePkg = i;
+        renderEmojiTabs();
+        renderEmojiGrid();
+      };
+      tabs.appendChild(b);
+    });
+  }
+
+  function renderEmojiGrid() {
+    const grid = $('#emojiGrid');
+    if (!grid) return;
+    grid.replaceChildren();
+    const pkg = emojiPackages && emojiPackages[emojiActivePkg];
+    if (!pkg || !pkg.emotes || !pkg.emotes.length) {
+      const tip = document.createElement('div');
+      tip.className = 'emoji-tip';
+      tip.textContent = emojiPackages && emojiPackages.length ? '这个表情包是空的' : '登录后可加载 B 站官方表情';
+      grid.appendChild(tip);
+      return;
+    }
+    for (const e of pkg.emotes) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'emoji-item';
+      b.title = e.text;
+      const img = document.createElement('img');
+      img.src = e.url;
+      img.alt = e.text;
+      img.loading = 'lazy';
+      img.referrerPolicy = 'no-referrer';
+      b.appendChild(img);
+      b.onclick = (ev) => {
+        ev.stopPropagation();
+        insertEmoji(e.text);
+      };
+      grid.appendChild(b);
+    }
+  }
+
+  function insertEmoji(token) {
+    const input = emojiTargetInput;
+    if (!input) return;
+    const start = input.selectionStart == null ? input.value.length : input.selectionStart;
+    const end = input.selectionEnd == null ? start : input.selectionEnd;
+    input.value = input.value.slice(0, start) + token + input.value.slice(end);
+    const pos = start + token.length;
+    input.setSelectionRange(pos, pos);
+    input.focus();
+  }
+
+  async function openEmojiPanel(btn, input) {
+    const panel = $('#emojiPanel');
+    if (!panel) return;
+    emojiTargetInput = input;
+    panel.hidden = false;
+    panel.style.left = '0px';
+    panel.style.top = '0px';
+    if (!emojiPackages || !emojiPackages.length) {
+      $('#emojiTabs').replaceChildren();
+      const grid = $('#emojiGrid');
+      const tip = document.createElement('div');
+      tip.className = 'emoji-tip';
+      tip.textContent = '加载表情中…';
+      grid.replaceChildren(tip);
+      await loadEmojiPackages();
+      if (panel.hidden) return;
+    }
+    renderEmojiTabs();
+    renderEmojiGrid();
+    positionEmojiPanel(btn);
+  }
+
   /* ---------------------------- Mica 强度 ---------------------------- */
 
   /** 把「壁纸透出强度」(0-100) 换算成遮罩浓度写进 --mica-veil。
@@ -1680,7 +1855,7 @@
     if (d.text) {
       const text = document.createElement('div');
       text.className = 'dyn-text';
-      text.textContent = d.text;
+      appendEmoteText(text, d.text);
       card.appendChild(text);
       if (d.text.length > 140) {
         text.classList.add('clamped');
@@ -1769,7 +1944,7 @@
     nm.textContent = (c.uname || '') + (c.up ? ' · UP' : '');
     const msg = document.createElement('div');
     msg.className = 'dd-item-msg';
-    msg.textContent = c.message || '';
+    appendEmoteText(msg, c.message || '', c.emotes);
     const foot = document.createElement('div');
     foot.className = 'dd-item-foot';
     const time = document.createElement('span');
@@ -1841,7 +2016,7 @@
     nm.textContent = (d.author && d.author.name) || '';
     nm.className = d.author && d.author.vip ? 'vip-name' : '';
     $('#ddTime').textContent = (d.author && d.author.pubText) || '';
-    $('#ddText').textContent = d.text || '';
+    appendEmoteText($('#ddText'), d.text || '');
     $('#ddText').hidden = !d.text;
     const media = $('#ddMedia');
     media.replaceChildren();
@@ -2173,6 +2348,12 @@
     setText('.js-date', '');
     setText('.js-bvid', '');
     setText('.js-desc', '');
+    const sideCrew = $('#sideCrew');
+    if (sideCrew) sideCrew.hidden = true;
+    const sideCrewList = $('#sideCrewList');
+    if (sideCrewList) sideCrewList.replaceChildren();
+    const sideTags = $('#sideTags');
+    if (sideTags) { sideTags.hidden = true; sideTags.replaceChildren(); }
     setText('.js-like-count', '点赞');
     setText('.js-coin-count', '投币');
     setText('.js-fav-count', '收藏');
@@ -2246,6 +2427,70 @@
     }
   }
 
+  /** 简介栏补充：多人合作视频的创作团队 + 视频标签 */
+  function renderSideExtras(view) {
+    const crew = $('#sideCrew');
+    const crewList = $('#sideCrewList');
+    const crewCount = $('#sideCrewCount');
+    if (crew && crewList && crewCount) {
+      const staff = ((view && view.staff) || []).filter((s) => s && s.mid && s.name);
+      crewList.replaceChildren();
+      if (staff.length > 1) {
+        crew.hidden = false;
+        crewCount.textContent = `${staff.length}人`;
+        for (const s of staff) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'side-crew-item';
+          b.title = `进入 ${s.name} 的空间`;
+          const av = document.createElement('span');
+          av.className = 'side-crew-avatar';
+          const ph = document.createElement('span');
+          ph.className = 'side-crew-ph';
+          ph.textContent = (s.name || '?').slice(0, 1);
+          const img = document.createElement('img');
+          img.src = s.face || '';
+          img.alt = s.name;
+          img.loading = 'lazy';
+          img.referrerPolicy = 'no-referrer';
+          img.onerror = () => { img.style.display = 'none'; };
+          av.append(ph, img);
+          const nm = document.createElement('span');
+          nm.className = 'side-crew-name' + (s.vip ? ' vip' : '');
+          nm.textContent = s.name;
+          const role = document.createElement('span');
+          role.className = 'side-crew-role';
+          role.textContent = s.role || '';
+          b.append(av, nm, role);
+          b.onclick = (e) => {
+            e.stopPropagation();
+            closeEmojiPanel();
+            openSpace(s.mid, s.name);
+          };
+          crewList.appendChild(b);
+        }
+      } else {
+        crew.hidden = true;
+      }
+    }
+    const tagsBox = $('#sideTags');
+    if (tagsBox) {
+      const tags = ((view && view.tags) || []).filter(Boolean);
+      tagsBox.replaceChildren();
+      if (tags.length) {
+        tagsBox.hidden = false;
+        for (const t of tags) {
+          const span = document.createElement('span');
+          span.className = 'side-tag';
+          span.textContent = t;
+          tagsBox.appendChild(span);
+        }
+      } else {
+        tagsBox.hidden = true;
+      }
+    }
+  }
+
   async function fetchMeta(stage, item, gen) {
     const view = await call(window.bili.view, item.aid).catch(() => null);
     if (stage.gen !== gen) return;
@@ -2289,6 +2534,7 @@
         $$('.js-follow').forEach((b) => { b.dataset.mid = view.upMid; });
       }
     }
+    renderSideExtras(view);
 
     if (rel) {
       setText('.js-up-fans', rel.follower ? `${fmtNum(rel.follower)}粉丝` : '');
@@ -2303,7 +2549,7 @@
       els.watchingText.textContent = `${online}人正在看`;
     }
 
-    if (item.cid && state.settings.showDanmaku) loadDanmaku(stage, item.cid);
+    if (item.cid && state.settings.showDanmaku) loadDanmaku(stage, item.cid, item.aid, item.duration);
 
     if (state.profile) {
       call(window.bili.hasLiked, item.aid).then((liked) => {
@@ -3026,13 +3272,13 @@
     if (stage.layer) stage.layer.style.opacity = String((state.settings.dmOpacity ?? 85) / 100);
   }
 
-  async function loadDanmaku(stage, cid) {
+  async function loadDanmaku(stage, cid, aid, duration) {
     if (!cid || !state.settings.showDanmaku) { dmReset(stage); return; }
     const gen = stage.gen;
     try {
-      const list = await call(window.bili.danmaku, cid);
+      const list = await call(window.bili.danmaku, cid, aid || 0, duration || 0);
       if (stage.gen !== gen) return;
-      stage.dm = { list, idx: 0, lastT: 0, tracks: new Array(12).fill(0), trackIdx: 0 };
+      stage.dm = { list, idx: 0, lastT: 0 };
       resetDmSlots(stage);
       if (stage.layer) stage.layer.replaceChildren();
     } catch {
@@ -3055,36 +3301,67 @@
     layer.style.height = Math.max(0, ch - top) + 'px';
   }
 
-  // 按轨道占用时间排布，返回 -1 表示这一条先丢掉（避免叠字）
-  function pickTrack(stage, size, width) {
-    const d = stage.dm;
+  /** 弹幕速度（px/s）：慢 / 适中 / 快 */
+  function dmSpeedPx() {
+    const lv = Number(state.settings.dmSpeed) || 2;
+    return lv <= 1 ? 92 : lv >= 3 ? 156 : 120;
+  }
+
+  /** 为滚动弹幕挑一个纵向位置（像原版客户端那样参差散开，不按固定轨道对齐）：
+   *  把还在「尾巴未让开」的弹幕所占的纵向区间扣掉，然后在剩下的缝隙里随机落点；
+   *  离让开只差 ≤0.5s 的视为可以让一点点（轻微重叠），避免大弹幕量视频疯狂丢弹幕。 */
+  function pickDmY(stage, width, height, speed) {
     const layer = stage.layer;
-    // 行高固定，避免字号变化导致 tracks 数组重建、占用记录丢失
-    let rows = Math.max(6, Math.min(20, Math.floor((layer.clientHeight - 24) / 34)));
-    const area = stage._dmArea || ((state.settings.dmArea ?? 100) / 100);
-    rows = Math.max(1, Math.round(rows * area));
-    if (!d.tracks || d.tracks.length !== rows) d.tracks = new Array(rows).fill(0);
-    const speed = 120;
-    const need = ((width + 60) / speed) * 1000 + 240;
+    const area = Math.min(1, Math.max(0.1, stage._dmArea || ((state.settings.dmArea ?? 100) / 100)));
+    const usable = Math.max(height + 4, (layer.clientHeight - 6) * area);
+    const maxY = Math.max(0, usable - height);
     const now = performance.now();
-    const free = [];
-    for (let i = 0; i < rows; i++) if (d.tracks[i] <= now) free.push(i);
-    if (free.length) {
-      const t = free[Math.floor(Math.random() * free.length)];
-      d.tracks[t] = now + need;
-      return t;
+    const allowMs = 520; // ≈ 120px/s 时约 60px 的尾部重叠
+    const gap = 6;
+    const hard = [];
+    for (const ch of layer.children) {
+      const m = ch.__dm;
+      if (!m) continue;
+      const age = now - m.t0;
+      const clearMs = ((m.w + 26) / m.speed) * 1000;
+      if (clearMs - age > allowMs) {
+        hard.push([m.y - height - gap, m.y + m.h + gap]);
+      }
     }
-    return -1;
+    hard.sort((a, b) => a[0] - b[0]);
+    let cursor = 0;
+    const free = [];
+    for (const [rawA, rawB] of hard) {
+      const a = Math.max(0, rawA);
+      const b = Math.min(maxY, rawB);
+      if (b <= 0 || a >= maxY) continue;
+      if (a > cursor) free.push([cursor, a]);
+      if (b > cursor) cursor = b;
+      if (cursor >= maxY) break;
+    }
+    if (cursor < maxY) free.push([cursor, maxY]);
+    if (!free.length) return -1;
+    let total = 0;
+    for (const [a, b] of free) total += Math.max(0, b - a);
+    if (total <= 0) return -1;
+    let r = Math.random() * total;
+    for (const [a, b] of free) {
+      const len = Math.max(0, b - a);
+      if (r <= len) return a + Math.random() * len;
+      r -= len;
+    }
+    const last = free[free.length - 1];
+    return last[0] + Math.random() * (last[1] - last[0]);
   }
 
   function spawnDanmaku(stage, item) {
     const layer = stage.layer;
-    if (!layer || layer.childElementCount > 60) return;
+    if (!layer || layer.childElementCount > 160) return;
     const el = document.createElement('span');
     el.className = 'dm-item' + (item.self ? ' dm-self' : '');
-    el.textContent = item.text;
+    appendEmoteText(el, item.text, null, 'dm-emoji');
     const useColor = state.settings.dmColor !== false;
-    el.style.color = useColor ? (item.color || '#fff') : '#fff';
+    el.style.color = useColor ? (item.color || '#ffffff') : '#ffffff';
     el.style.pointerEvents = 'auto';
     el.style.cursor = 'pointer';
     el.addEventListener('click', (e) => {
@@ -3092,7 +3369,7 @@
       showDmPop(el, item, stage);
     });
     const scale = stage._dmScale || ((state.settings.dmFont ?? 100) / 100);
-    const size = Math.max(14, Math.min(24, item.size || 22)) * scale;
+    const size = Math.max(14, Math.min(28, item.size || 22)) * scale;
     el.style.fontSize = size + 'px';
 
     if (item.mode === 4 || item.mode === 5) {
@@ -3123,19 +3400,22 @@
       return;
     }
 
-    // 先测宽再分配轨道
+    // 先测宽高，再在随机缝隙里落一个纵向位置（不按固定轨道对齐）
     el.style.visibility = 'hidden';
     layer.appendChild(el);
     const width = el.offsetWidth;
-    const track = pickTrack(stage, size, width);
-    if (track < 0) { el.remove(); return; }
+    const height = el.offsetHeight || Math.ceil(size * 1.3);
+    const speed = dmSpeedPx();
+    const y = pickDmY(stage, width, height, speed);
+    if (y < 0) { el.remove(); return; }
     el.style.visibility = '';
-    el.style.top = track * 34 + 12 + 'px';
+    el.style.top = y.toFixed(1) + 'px';
     el.classList.add('dm-scroll');
     const dist = layer.clientWidth + width + 60;
     el.style.setProperty('--dm-dist', `-${dist}px`);
-    const dur = dist / 120;
+    const dur = dist / speed;
     el.style.animationDuration = dur.toFixed(2) + 's';
+    el.__dm = { t0: performance.now(), y, w: width, h: height, speed };
     el.addEventListener('animationend', () => el.remove(), { once: true });
   }
 
@@ -3162,7 +3442,7 @@
     }
     const horizon = t + 0.4;
     let guard = 0;
-    while (d.idx < d.list.length && d.list[d.idx].t <= horizon && guard < 30) {
+    while (d.idx < d.list.length && d.list[d.idx].t <= horizon && guard < 60) {
       spawnDanmaku(stage, d.list[d.idx]);
       d.idx += 1;
       guard += 1;
@@ -3412,6 +3692,7 @@
       level: me.level || 0,
       up: false,
       message: res.message,
+      emotes: res.emotes || {},
       like: 0,
       liked: false,
       vip: Boolean(me.vip),
@@ -3437,6 +3718,7 @@
       const target = CMT_REPLY.root;
       setReplyTarget(0, 0, '');
       toast(target ? '回复已发送' : '评论已发送');
+      closeEmojiPanel();
       if (target) {
         // 回复已进服务器：挂进那层楼并展开，让用户马上看到自己发的内容
         const subLine = makeSubReplyLine({
@@ -3472,7 +3754,9 @@
     const b = document.createElement('b');
     b.textContent = sr.uname + '：';
     inner.appendChild(b);
-    inner.appendChild(document.createTextNode(sr.message));
+    const msgSpan = document.createElement('span');
+    appendEmoteText(msgSpan, sr.message, sr.emotes);
+    inner.appendChild(msgSpan);
     const like = document.createElement('button');
     like.className = 'cmt-sub-like';
     like.dataset.on = sr.liked ? '1' : '0';
@@ -3519,7 +3803,7 @@
 
     const text = document.createElement('div');
     text.className = 'cmt-text';
-    text.textContent = r.message || '';
+    appendEmoteText(text, r.message || '', r.emotes);
 
     let picsEl = null;
     if (r.pics && r.pics.length) {
@@ -4096,6 +4380,20 @@
   };
   $('#ddSend').onclick = sendDd;
   $('#ddInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendDd(); });
+  const toggleEmojiPicker = (btn, input) => {
+    const panel = $('#emojiPanel');
+    if (!panel) return;
+    if (!panel.hidden && emojiTargetInput === input) { closeEmojiPanel(); return; }
+    openEmojiPanel(btn, input);
+  };
+  $('#cmtEmojiBtn').onclick = (e) => { e.stopPropagation(); toggleEmojiPicker(e.currentTarget, $('#cmtInput')); };
+  $('#ddEmojiBtn').onclick = (e) => { e.stopPropagation(); toggleEmojiPicker(e.currentTarget, $('#ddInput')); };
+  document.addEventListener('click', (e) => {
+    const panel = $('#emojiPanel');
+    if (!panel || panel.hidden) return;
+    if (e.target.closest('#emojiPanel') || e.target.closest('#cmtEmojiBtn') || e.target.closest('#ddEmojiBtn')) return;
+    closeEmojiPanel();
+  });
   $$('.about-link').forEach((b) => {
     b.onclick = () => {
       const u = b.dataset.url;
@@ -4110,7 +4408,7 @@
   $('#imgLightboxClose').onclick = closeLightbox;
   $('#imgLightbox').onclick = (e) => { if (e.target.id === 'imgLightbox') closeLightbox(); };
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { closeLightbox(); hideDmPop(); }
+    if (e.key === 'Escape') { closeLightbox(); hideDmPop(); closeEmojiPanel(); }
   });
   document.addEventListener('click', (e) => {
     if (e.target.closest('#dmPop') || e.target.closest('.dm-item')) return;
@@ -4832,7 +5130,7 @@
     stages.forEach((st) => { if (st.layer) st.layer.replaceChildren(); resetDmSlots(st); });
     if (on) {
       const st = currentStage();
-      if (st.item && st.item.cid) loadDanmaku(st, st.item.cid);
+      if (st.item && st.item.cid) loadDanmaku(st, st.item.cid, st.item.aid, st.item.duration);
     }
     toast(on ? '弹幕已开' : '弹幕已关');
   }
@@ -5216,6 +5514,7 @@
     await ensureFilled('recommend');
     scheduleHomeRefresh();
     loadHotwords();
+    loadEmojiPackages().catch(() => {});
     if (!state.profile) {
       setTimeout(() => toast('未登录：先刷通用推荐，扫码登录后才是你手机上的算法', 3800), 900);
     }

@@ -247,7 +247,7 @@
               <svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 2C6.48 2 2 6.48 2 12c0 4.42 2.87 8.17 6.84 9.5.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02A9.56 9.56 0 0 1 12 6.8c.85 0 1.71.11 2.51.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10.01 10.01 0 0 0 22 12c0-5.52-4.48-10-10-10z" fill="currentColor"/></svg>
             </button>
           </div>
-          <div class="about-foot">BiliFlow v1.2.0 · MIT License</div>
+          <div class="about-foot">BiliFlow v1.3.0 · MIT License</div>
 
           <div class="about-sep"></div>
 
@@ -424,6 +424,9 @@
                 <div class="dd-media" id="ddMedia"></div>
                 <div class="dd-panel" id="ddPanelComment">
                   <div class="dd-send">
+                    <button type="button" class="emoji-btn" id="ddEmojiBtn" title="表情">
+                      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9.2" cy="10.2" r="1" fill="currentColor"/><circle cx="14.8" cy="10.2" r="1" fill="currentColor"/><path d="M8.2 14.2c1 1.6 2.3 2.4 3.8 2.4s2.8-.8 3.8-2.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                    </button>
                     <input id="ddInput" type="text" placeholder="发一条友善的评论" maxlength="1000" />
                     <button id="ddSend">发送</button>
                   </div>
@@ -681,6 +684,13 @@
             </button>
           </div>
 
+          <div class="side-crew" id="sideCrew" hidden>
+            <div class="side-crew-head">创作团队 <span id="sideCrewCount"></span></div>
+            <div class="side-crew-list" id="sideCrewList"></div>
+          </div>
+
+          <div class="side-tags" id="sideTags" hidden></div>
+
           <p class="side-desc js-desc"></p>
         </section>
 
@@ -695,6 +705,9 @@
           </div>
           <div class="cmt-reply-hint" id="cmtReplyHint" hidden>回复 @<b id="cmtReplyName"></b><button id="cmtReplyCancel" title="取消回复">×</button></div>
           <form class="cmt-form" id="cmtForm">
+            <button type="button" class="emoji-btn" id="cmtEmojiBtn" title="表情">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9.2" cy="10.2" r="1" fill="currentColor"/><circle cx="14.8" cy="10.2" r="1" fill="currentColor"/><path d="M8.2 14.2c1 1.6 2.3 2.4 3.8 2.4s2.8-.8 3.8-2.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            </button>
             <input id="cmtInput" placeholder="发一条友善的评论" autocomplete="off" maxlength="1000" />
             <button type="submit" class="cmt-send" id="cmtSend">发送</button>
           </form>
@@ -841,6 +854,13 @@
   </button>
 
   <div class="toast" id="toast" hidden></div>
+
+  <!-- B 站官方表情包面板 -->
+  <div class="emoji-panel" id="emojiPanel" hidden>
+    <div class="emoji-tabs" id="emojiTabs"></div>
+    <div class="emoji-grid" id="emojiGrid"></div>
+  </div>
+
   <script src="app.js"></script>
 </body>
 </html>

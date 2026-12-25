@@ -474,7 +474,26 @@ async function getPlayUrl({ aid, cid, bvid, qn: reqQn }) {
 
 async function getView(aid) {
   const query = /^BV/i.test(String(aid)) ? { bvid: String(aid) } : { aid };
-  const d = await request('https://api.bilibili.com/x/web-interface/view', { query });
+  // view/detail 一次返回 View（含多人合作 staff）+ Tags（视频标签），少一次请求
+  let detail;
+  try {
+    detail = await request('https://api.bilibili.com/x/web-interface/view/detail', { query });
+  } catch {
+    detail = { View: await request('https://api.bilibili.com/x/web-interface/view', { query }) };
+  }
+  const d = (detail && detail.View) || detail || {};
+  const tags = ((detail && detail.Tags) || [])
+    .map((t) => t && t.tag_name)
+    .filter(Boolean);
+  const staff = (d.staff || [])
+    .filter((s) => s && s.mid)
+    .map((s) => ({
+      mid: Number(s.mid),
+      name: s.name || '',
+      face: https(s.face || ''),
+      role: s.title || '',
+      vip: Boolean(s.vip && s.vip.status === 1),
+    }));
   return {
     aid: d.aid,
     bvid: d.bvid,
@@ -489,6 +508,8 @@ async function getView(aid) {
     stat: d.stat,
     pages: (d.pages || []).length,
     pubdate: d.pubdate,
+    staff,
+    tags,
   };
 }
 
@@ -829,45 +850,152 @@ function logout() {
 
 function hexColor(dec) {
   const n = Number(dec) || 16777215;
-  return '#' + n.toString(16).padStart(6, '0');
+  return '#' + (n & 0xffffff).toString(16).padStart(6, '0');
 }
 
-async function getDanmaku(cid) {
-  const res = await fetch(`https://api.bilibili.com/x/v1/dm/list.so?oid=${cid}`, {
-    headers: { 'User-Agent': UA_WEB, Referer: 'https://www.bilibili.com/' },
-  });
-  if (!res.ok) throw new BiliError(res.status, '弹幕拉取失败');
-  const buf = Buffer.from(await res.arrayBuffer());
-  let xml = '';
-  for (const fn of [() => zlib.inflateRawSync(buf), () => zlib.gunzipSync(buf), () => zlib.inflateSync(buf)]) {
-    try { xml = fn().toString('utf8'); break; } catch { /* 继续试 */ }
+/** 解析分段弹幕 protobuf（/x/v2/dm/web/seg.so）：
+ *  顶层 field 1 = 弹幕元素；元素里 2 progress(ms) / 3 mode / 4 字号 / 5 颜色 / 7 文本 / 12 idStr */
+function parseDanmakuSeg(buf) {
+  const out = [];
+  let off = 0;
+  const varint = () => {
+    let r = 0, s = 0, b;
+    do {
+      if (off >= buf.length) throw new Error('eof');
+      b = buf[off++];
+      r |= (b & 0x7f) << s;
+      s += 7;
+    } while (b & 0x80);
+    return r >>> 0;
+  };
+  const skip = (wt) => {
+    if (wt === 0) varint();
+    else if (wt === 1) off += 8;
+    else if (wt === 2) { const l = varint(); off += l; }
+    else if (wt === 5) off += 4;
+    else throw new Error('bad wire type ' + wt);
+  };
+  while (off < buf.length) {
+    const tag = varint();
+    const field = tag >>> 3;
+    const wt = tag & 7;
+    if (field === 1 && wt === 2) {
+      const len = varint();
+      const end = Math.min(buf.length, off + len);
+      let p = off;
+      const e = { t: 0, mode: 1, size: 25, color: '#ffffff', id: '', text: '' };
+      let progress = 0, color = 16777215;
+      while (p < end) {
+        let t2 = 0, s2 = 0, c;
+        do { c = buf[p++]; t2 |= (c & 0x7f) << s2; s2 += 7; } while (c & 0x80);
+        const f2 = t2 >>> 3, w2 = t2 & 7;
+        if (w2 === 0) {
+          let v = 0, ss = 0, cc;
+          do { cc = buf[p++]; v |= (cc & 0x7f) << ss; ss += 7; } while (cc & 0x80);
+          if (f2 === 2) progress = v;
+          else if (f2 === 3) e.mode = v;
+          else if (f2 === 4) e.size = v;
+          else if (f2 === 5) color = v;
+        } else if (w2 === 2) {
+          let l = 0, ss = 0, cc;
+          do { cc = buf[p++]; l |= (cc & 0x7f) << ss; ss += 7; } while (cc & 0x80);
+          const val = buf.slice(p, Math.min(end, p + l)).toString('utf8');
+          p += l;
+          if (f2 === 7) e.text = val;
+          else if (f2 === 12) e.id = val;
+        } else if (w2 === 1) p += 8;
+        else if (w2 === 5) p += 4;
+        else break;
+      }
+      off = end;
+      e.text = e.text.trim();
+      if (e.text) {
+        e.t = progress / 1000;
+        e.color = hexColor(color);
+        out.push(e);
+      }
+    } else {
+      skip(wt);
+    }
   }
-  if (!xml) xml = buf.toString('utf8');
+  return out;
+}
 
+async function getDanmaku(cid, aid, duration) {
   const list = [];
-  const re = /<d p="([^"]*)"[^>]*>([\s\S]*?)<\/d>/g;
-  let m;
-  while ((m = re.exec(xml))) {
-    const p = m[1].split(',');
-    const text = m[2]
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
-      .replace(/&amp;/g, '&')
-      .replace(/&quot;/g, '"')
-      .trim();
-    if (!text) continue;
-    list.push({
-      t: Number(p[0]) || 0,
-      mode: Number(p[1]) || 1,
-      size: Number(p[2]) || 25,
-      color: hexColor(p[3]),
-      id: p[7] ? String(p[7]) : '',
-      uid: p[6] || '',
-      text,
+  let capped = false;
+  try {
+    const res = await fetch(`https://api.bilibili.com/x/v1/dm/list.so?oid=${cid}`, {
+      headers: { 'User-Agent': UA_WEB, Referer: 'https://www.bilibili.com/' },
     });
+    if (!res.ok) throw new BiliError(res.status, '弹幕拉取失败');
+    const buf = Buffer.from(await res.arrayBuffer());
+    let xml = '';
+    for (const fn of [() => zlib.inflateRawSync(buf), () => zlib.gunzipSync(buf), () => zlib.inflateSync(buf)]) {
+      try { xml = fn().toString('utf8'); break; } catch { /* 继续试 */ }
+    }
+    if (!xml) xml = buf.toString('utf8');
+
+    const maxlimit = Number((xml.match(/<maxlimit>(\d+)<\/maxlimit>/) || [])[1]) || 0;
+    const re = /<d p="([^"]*)"[^>]*>([\s\S]*?)<\/d>/g;
+    let m;
+    while ((m = re.exec(xml))) {
+      const p = m[1].split(',');
+      const text = m[2]
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&amp;/g, '&')
+        .replace(/&quot;/g, '"')
+        .trim();
+      if (!text) continue;
+      list.push({
+        t: Number(p[0]) || 0,
+        mode: Number(p[1]) || 1,
+        size: Number(p[2]) || 25,
+        color: hexColor(p[3]),
+        id: p[7] ? String(p[7]) : '',
+        uid: p[6] || '',
+        text,
+      });
+    }
+    capped = list.length >= Math.max(1000, maxlimit || 0);
+  } catch { /* XML 接口失败时下面用分段接口兜底 */ }
+
+  // 弹幕多的视频 XML 最多只给 3000~3600 条（maxlimit），用 6 分钟一段的 protobuf 接口补全
+  const dur = Number(duration) || 0;
+  const segments = aid && dur > 0 ? Math.min(30, Math.max(1, Math.ceil(dur / 360))) : 0;
+  if (aid && segments && (capped || list.length >= 1000 || !list.length)) {
+    const seenId = new Set(list.map((x) => x.id).filter(Boolean));
+    const seenKey = new Set(list.map((x) => `${Math.round(x.t * 1000)}|${x.mode}|${x.text}`));
+    for (let start = 1; start <= segments; start += 4) {
+      const batch = [];
+      for (let i = start; i < start + 4 && i <= segments; i++) {
+        batch.push(
+          fetch(`https://api.bilibili.com/x/v2/dm/web/seg.so?type=1&oid=${cid}&pid=${aid}&segment_index=${i}`, {
+            headers: { 'User-Agent': UA_WEB, Referer: 'https://www.bilibili.com/' },
+            signal: AbortSignal.timeout(12000),
+          })
+            .then((r) => (r.ok ? r.arrayBuffer() : null))
+            .then((ab) => (ab ? parseDanmakuSeg(Buffer.from(ab)) : []))
+            .catch(() => [])
+        );
+      }
+      const chunks = await Promise.all(batch);
+      for (const seg of chunks) {
+        for (const item of seg) {
+          if (item.id && seenId.has(item.id)) continue;
+          const key = `${Math.round(item.t * 1000)}|${item.mode}|${item.text}`;
+          if (seenKey.has(key)) continue;
+          if (item.id) seenId.add(item.id);
+          seenKey.add(key);
+          list.push(item);
+        }
+      }
+    }
   }
+  if (!list.length) throw new BiliError(-2, '弹幕加载失败');
   list.sort((a, b) => a.t - b.t);
-  return list.slice(0, 4000);
+  return list.slice(0, 20000);
 }
 
 /* --------------------------- 弹幕点赞 --------------------------- */
@@ -922,8 +1050,22 @@ async function sendComment(aid, message, root = 0, parent = 0, type = 1) {
   return {
     rpid: rp ? (rp.rpid_str || String(rp.rpid)) : '',
     message: (rp && rp.content && rp.content.message) || text,
+    emotes: mapEmotes(rp && rp.content),
     ctime: (rp && rp.ctime) || Math.floor(Date.now() / 1000),
   };
+}
+
+/** 评论里用到的 B 站官方表情：content.emote 是 { "[doge]": { text, url, ... } } */
+function mapEmotes(content) {
+  const em = content && content.emote;
+  const out = {};
+  if (em && typeof em === 'object') {
+    for (const [k, v] of Object.entries(em)) {
+      const url = v && /^https?:\/\//i.test(String(v.url || '')) ? https(v.url) : '';
+      if (k && url) out[k] = url;
+    }
+  }
+  return out;
 }
 
 function mapReply(r, upMid) {
@@ -936,6 +1078,7 @@ function mapReply(r, upMid) {
     level: (member.level_info && member.level_info.current_level) || 0,
     up: Boolean(upMid) && (member.mid_str || String(member.mid)) === String(upMid),
     message: (r.content && r.content.message) || '',
+    emotes: mapEmotes(r.content),
     like: r.like || 0,
     liked: r.action === 1,
     vip: Boolean(member.vip && member.vip.vipStatus === 1),
@@ -953,6 +1096,7 @@ function mapSubReply(r) {
     uname: member.uname || '',
     avatar: https(member.avatar || ''),
     message: (r.content && r.content.message) || '',
+    emotes: mapEmotes(r.content),
     like: r.like || 0,
     liked: r.action === 1,
     vip: Boolean(member.vip && member.vip.vipStatus === 1),
@@ -999,6 +1143,29 @@ async function getReplies(aid, root, pn = 1) {
     query: { type: 1, oid: aid, root, pn, ps: 20 },
   });
   return (d.replies || []).map(mapSubReply);
+}
+
+/** B 站官方评论表情面板（需要登录才能拿到 packages；未登录时返回空数组） */
+async function getEmotePanel(business = 'reply') {
+  const d = await request('https://api.bilibili.com/x/emote/user/panel/web', {
+    query: { business },
+  }).catch(() => null);
+  const pkgs = d && Array.isArray(d.packages) ? d.packages : [];
+  return pkgs
+    .map((p) => ({
+      id: p.id,
+      name: p.text || '',
+      type: p.type || 0,
+      emotes: (p.emote || [])
+        .filter((e) => e && e.text && /^https?:\/\//i.test(String(e.url || '')))
+        .map((e) => ({
+          text: String(e.text),
+          url: https(e.url),
+          width: Number(e.width) || 0,
+          height: Number(e.height) || 0,
+        })),
+    }))
+    .filter((p) => p.emotes.length);
 }
 
 /* --------------------------- 收藏夹 --------------------------- */
@@ -1491,6 +1658,7 @@ module.exports = {
   getComments,
   getDynComments,
   getReplies,
+  getEmotePanel,
   sendComment,
   commentLike,
   getFavFolders,

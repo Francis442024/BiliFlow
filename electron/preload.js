@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('bili', {
   online: call('online'),
   hotword: call('hotword'),
   danmaku: call('danmaku'),
+  emotePanel: call('emotePanel'),
   comments: call('comments'),
   dynComments: call('dynComments'),
   replies: call('replies'),
