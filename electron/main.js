@@ -81,6 +81,7 @@ function syncWindowTheme() {
 const store = require('./store');
 const bili = require('./bili');
 const updater = require('./updater');
+const progress = require('./progress');
 
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 app.commandLine.appendSwitch('disable-features', 'HardwareMediaKeyHandling');
@@ -1469,6 +1470,16 @@ function registerIpc() {
   wrap('history', () => bili.getHistory());
   wrap('favorites', (pn, mediaId) => bili.getFavorites(pn, mediaId));
   wrap('reportProgress', (p) => bili.reportProgress(p));
+  wrap('watchProgressGet', () => progress.getAll());
+  wrap('watchProgressSet', (key, t, d) => { progress.set(key, t, d); return true; });
+  wrap('watchProgressRemove', (key) => { progress.remove(key); return true; });
+  ipcMain.on('watch-progress-sync', (e, p) => {
+    if (!p || !p.key) return;
+    try { progress.set(p.key, p.t, p.d); } catch { /* ignore */ }
+  });
+  ipcMain.on('watch-progress-sync-remove', (e, key) => {
+    try { progress.remove(key); } catch { /* ignore */ }
+  });
   wrap('nav', () => bili.nav());
   wrap('loginQr', () => bili.qrGenerate());
   wrap('loginPoll', (key) => bili.qrPoll(key));
@@ -1591,6 +1602,7 @@ function sanitizeUserData() {
 
 app.whenReady().then(async () => {
   store.init();
+  progress.init();
   sanitizeUserData();
 
   const themeArg = (process.argv.find((a) => a.startsWith('--theme=')) || '').slice('--theme='.length);

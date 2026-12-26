@@ -91,6 +91,59 @@
   let active = 0;
   let switchCleanup = null;
 
+  /* ---------------------------- watch progress (local, 30 days) ---------------------------- */
+  const PROGRESS_TTL = 30 * 24 * 60 * 60 * 1000;
+  const watchProgress = Object.create(null);
+  let lastLocalSaveAt = 0;
+
+  function progressKey(item) {
+    if (!item) return '';
+    if (item.bvid) return String(item.bvid);
+    return item.aid ? 'aid' + item.aid : '';
+  }
+
+  function getResumeTime(item) {
+    const key = progressKey(item);
+    if (!key) return 0;
+    const e = watchProgress[key];
+    if (!e) return 0;
+    if (!e.at || Date.now() - e.at > PROGRESS_TTL) {
+      delete watchProgress[key];
+      return 0;
+    }
+    const t = Number(e.t) || 0;
+    const d = Number(item.duration) || Number(e.d) || 0;
+    if (t < 3) return 0;
+    if (d > 0 && (d - t <= 4 || t / d >= 0.98)) return 0;
+    return t;
+  }
+
+  function rememberWatchProgress(stage) {
+    const s = stage || currentStage();
+    const item = s && s.item;
+    if (!item || !s.video) return;
+    const key = progressKey(item);
+    if (!key) return;
+    const t = Number(s.video.currentTime) || 0;
+    if (!Number.isFinite(t) || t < 3) return;
+    const d = Number(s.video.duration) || Number(item.duration) || 0;
+    const nearEnd = d > 0 && (d - t <= 3 || t / d >= 0.98);
+    if (nearEnd) {
+      delete watchProgress[key];
+      if (window.bili.removeWatchProgress) window.bili.removeWatchProgress(key).catch(() => {});
+      return;
+    }
+    watchProgress[key] = { t: Math.round(t * 10) / 10, d: d ? Math.round(d * 10) / 10 : 0, at: Date.now() };
+    if (window.bili.setWatchProgress) window.bili.setWatchProgress(key, t, d).catch(() => {});
+  }
+
+  function forgetWatchProgress(item) {
+    const key = progressKey(item);
+    if (!key) return;
+    delete watchProgress[key];
+    if (window.bili.removeWatchProgress) window.bili.removeWatchProgress(key).catch(() => {});
+  }
+
   /* ---------------------------- 工具 ---------------------------- */
 
   function call(fn, ...args) {
@@ -2131,6 +2184,7 @@
     stage.spinner.hidden = true;
     stage.err.hidden = true;
     stage.item = null;
+    stage.resumeAt = 0;
   }
 
   // 播放器是暗色玻璃：打开时告诉主进程把右上角三个窗口按钮换成浅色（浅色主题下也不会看不见）
@@ -2140,6 +2194,7 @@
 
   function openPlayer(list, index) {
     if (!list || !list.length) return;
+    if (P.open) rememberWatchProgress(stages[active]);
     P.list = list;
     P.index = Math.max(0, Math.min(index, list.length - 1));
     P.open = true;
@@ -2190,6 +2245,7 @@
 
   function closePlayer() {
     stopFastForward();
+    if (P.open) rememberWatchProgress(currentStage());
     P.open = false;
     els.player.classList.add('closing');
     const done = () => {
@@ -2267,6 +2323,7 @@
     const item = P.list[target];
     if (!item) return;
     const dir = target > P.index ? 1 : -1;
+    rememberWatchProgress(stages[active]);
     P.index = target;
     switchStage(item, dir);
   }
@@ -2339,6 +2396,7 @@
   async function showItem(stage, item) {
     const gen = ++stage.gen;
     stage.item = item;
+    stage.resumeAt = getResumeTime(item);
 
     setText('.js-title', item.title || '');
     setText('.js-up-name', item.up || '');
@@ -2659,10 +2717,19 @@
 
   async function startPlay(stage) {
     try {
-      stage.video.currentTime = 0;
-      if (stage.mode === 'dash' && stage.audio.src) stage.audio.currentTime = 0;
-      await stage.video.play();
+      const resume = Number(stage.resumeAt) || 0;
+      const v = stage.video;
+      const d = Number(v.duration) || Number(stage.item && stage.item.duration) || 0;
+      let startAt = 0;
+      if (resume >= 3 && (!d || resume < d - 1)) startAt = resume;
+      v.currentTime = startAt;
+      if (stage.mode === 'dash' && stage.audio.src) {
+        try { stage.audio.currentTime = startAt; } catch { /* ignore */ }
+      }
+      await v.play();
       if (stage.mode === 'dash' && stage.audio.src) await stage.audio.play().catch(() => {});
+      stage.resumeAt = 0;
+      if (startAt > 0) toast('已续播至 ' + fmtDur(startAt));
     } catch {
       toast('点一下画面继续播放');
       stage.video.addEventListener('click', () => startPlay(stage), { once: true });
@@ -2835,6 +2902,8 @@
   function replay() {
     hideEnd();
     const s = currentStage();
+    forgetWatchProgress(s.item);
+    s.resumeAt = 0;
     s.video.currentTime = 0;
     if (s.mode === 'dash' && s.audio.src) s.audio.currentTime = 0;
     s.video.play().catch(() => {});
@@ -5181,6 +5250,10 @@
     tickDanmaku(s);
     paintPlayIcon();
     const now = Date.now();
+    if (!s.video.paused && now - lastLocalSaveAt > 5000) {
+      lastLocalSaveAt = now;
+      rememberWatchProgress(s);
+    }
     if (now - P.lastReport > 20000) {
       P.lastReport = now;
       saveProgress();
@@ -5190,6 +5263,7 @@
   stages.forEach((stage) => {
     stage.video.addEventListener('ended', () => {
       if (stages[active] !== stage) return;
+      forgetWatchProgress(stage.item);
       saveProgress();
       if (state.settings.loop) { replay(); return; }
       if (state.settings.autoplay) { seekNext(1); return; }
@@ -5217,7 +5291,9 @@
       }
     });
     stage.video.addEventListener('click', togglePlay);
-    stage.video.addEventListener('pause', () => { if (stages[active] === stage) showPlayerUi(); });
+    stage.video.addEventListener('pause', () => {
+      if (stages[active] === stage) { showPlayerUi(); rememberWatchProgress(stage); }
+    });
     stage.video.addEventListener('play', () => { if (stages[active] === stage) showPlayerUi(); });
     stage.el.addEventListener('dblclick', (e) => { e.preventDefault(); toggleFullscreen(); });
     stage.video.addEventListener('loadedmetadata', () => {
@@ -5468,6 +5544,12 @@
     const playerKey = new URLSearchParams(location.search).get('player');
 
     try {
+      const r = await window.bili.getWatchProgress();
+      const savedProgress = r && r.ok ? r.data : null;
+      if (savedProgress && typeof savedProgress === 'object') Object.assign(watchProgress, savedProgress);
+    } catch { /* ignore */ }
+
+    try {
       state.settings = await window.bili.getSettings();
     } catch {
       state.settings = { qn: 80, fit: 'contain', anim: 'slide', layout: 'theater', reportProgress: true, muted: false, volume: 0.8 };
@@ -5530,5 +5612,22 @@
   }
 
   window.__debug = { state, P, stages, go, openPlayer, switchStage, submitSearch, showPanel, showEnd, toggleFullscreen, applyLayout, switchView, applyMicaStrength, syncMicaStrengthUi, loadSettingsForm, space, openSpace, setSpaceTab, openSpaceSeason, loadUpCard, homeRefresh: { show: showHomeRefresh, schedule: scheduleHomeRefresh, allowed: homeRefreshAllowed } };
+  window.addEventListener('beforeunload', () => {
+    if (!P.open) return;
+    const s = currentStage();
+    const item = s && s.item;
+    if (!item || !s.video) return;
+    const key = progressKey(item);
+    if (!key) return;
+    const t = Number(s.video.currentTime) || 0;
+    const d = Number(s.video.duration) || Number(item.duration) || 0;
+    if (!Number.isFinite(t) || t < 3) return;
+    if (d > 0 && (d - t <= 3 || t / d >= 0.98)) {
+      if (window.bili.sendWatchProgressRemove) window.bili.sendWatchProgressRemove(key);
+      return;
+    }
+    if (window.bili.sendWatchProgress) window.bili.sendWatchProgress({ key, t, d });
+  });
+
   boot();
 })();

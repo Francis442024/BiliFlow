@@ -44,20 +44,63 @@ input { font-family: inherit; }
 
 /* ---------------- 左侧栏 ---------------- */
 .sidebar {
+  position: relative;
   width: var(--sidebar-w);
   flex: 0 0 var(--sidebar-w);
-  background: #1c1d22;
+  background: transparent;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 10px 0;
-  border-right: 1px solid rgba(255, 255, 255, 0.09);
+  padding: 0 0 12px;
+}
+.sidebar::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 54px;
+  right: 0;
+  bottom: 0;
+  background: #1c1d22;
+  z-index: -1;
+}
+.sidebar::after {
+  content: "";
+  position: absolute;
+  top: 54px;
+  right: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.09);
+  pointer-events: none;
+}
+
+.side-head {
+  width: 100%;
+  height: 54px;
+  flex: 0 0 54px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding-left: 18px;
+  background: var(--bg);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.top-prefix {
+  position: relative;
+  top: 1px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: .2px;
+  color: var(--text-mute);
+  white-space: nowrap;
 }
 
 .nav {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
   width: 100%;
   align-items: center;
   overflow-y: auto;
@@ -66,27 +109,38 @@ input { font-family: inherit; }
 .nav::-webkit-scrollbar { display: none; }
 
 .nav-item {
-  width: 58px;
-  height: 58px;
+  position: relative;
+  width: 48px;
+  height: 48px;
   border: 0;
   background: transparent;
   color: var(--text-dim);
   border-radius: 9px;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  transition: background .15s;
+  transition: background .15s, color .15s;
 }
-.nav-item svg { width: 23px; height: 23px; }
+.nav-item svg { width: 28px; height: 28px; transition: transform .16s ease, color .15s; }
 .nav-item span {
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  transform: translateX(-50%) translateY(2px);
+  opacity: 0;
+  pointer-events: none;
+  color: inherit;
   font-size: 10.5px;
+  line-height: 1.1;
   letter-spacing: .2px;
   white-space: nowrap;
-  transform: scale(.96);
+  transition: opacity .15s ease, transform .15s ease;
 }
-.nav-item:hover { background: transparent; color: var(--text); }
+.nav-item:hover svg,
+.nav-item:focus-visible svg { transform: translateY(-6px); }
+.nav-item:hover span,
+.nav-item:focus-visible span { opacity: 1; transform: translateX(-50%); }
+.nav-item:hover { background: transparent; color: var(--pink); }
 .nav-item.active:hover { color: var(--pink); }
 .nav-item:focus { outline: none; }
 .nav-item.active { color: var(--pink); font-weight: 600; }
@@ -129,6 +183,7 @@ input { font-family: inherit; }
   white-space: nowrap;
 }
 .account:hover span { color: var(--text); }
+.account:hover .account-placeholder { color: var(--pink); }
 
 /* ---------------- 主区 ---------------- */
 .main {
@@ -144,7 +199,7 @@ input { font-family: inherit; }
   display: flex;
   align-items: center;
   gap: 24px;
-  padding: 0 148px 0 22px;
+  padding: 0 148px 0 4px;
   background: var(--bg);
   border-bottom: 1px solid rgba(255, 255, 255, 0.09);
   -webkit-app-region: drag;
@@ -163,8 +218,10 @@ input { font-family: inherit; }
   align-items: center;
   text-decoration: none;
   flex: 0 0 auto;
-  margin-top: -4px;
+  margin-top: 0;
 }
+.side-head .logo { margin-top: 0; }
+.side-head .logo svg { display: block; transform: translateY(2px); }
 
 .tabs {
   display: flex;
@@ -265,8 +322,8 @@ input { font-family: inherit; }
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(228px, 1fr));
-  gap: 22px 20px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 26px 22px;
 }
 
 .card {
@@ -289,7 +346,7 @@ input { font-family: inherit; }
 .thumb {
   position: relative;
   aspect-ratio: 16 / 9;
-  border-radius: 6px;
+  border-radius: 8px;
   overflow: hidden;
   background: #1f2126;
   flex: 0 0 auto;
@@ -306,12 +363,12 @@ input { font-family: inherit; }
 
 .thumb-meta {
   position: absolute;
-  left: 6px; right: 56px; bottom: 5px;
+  left: 8px; right: 60px; bottom: 7px;
   display: flex;
   align-items: center;
   gap: 10px;
   color: #fff;
-  font-size: 11.5px;
+  font-size: 12px;
   text-shadow: 0 1px 3px rgba(0,0,0,.55);
   z-index: 2;
 }
@@ -320,15 +377,15 @@ input { font-family: inherit; }
   align-items: center;
   gap: 3px;
 }
-.thumb-meta svg { width: 14px; height: 14px; }
+.thumb-meta svg { width: 15px; height: 15px; }
 
 .dur {
   position: absolute;
-  right: 6px;
-  bottom: 5px;
-  font-size: 11.5px;
-  padding: 0 4px;
-  border-radius: 3px;
+  right: 8px;
+  bottom: 7px;
+  font-size: 12px;
+  padding: 0 5px;
+  border-radius: 4px;
   background: rgba(0,0,0,.45);
   color: #fff;
   font-variant-numeric: tabular-nums;
@@ -337,7 +394,7 @@ input { font-family: inherit; }
 
 .card h3 {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 500;
   line-height: 1.45;
   color: var(--text);
@@ -345,24 +402,24 @@ input { font-family: inherit; }
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  min-height: 39px;
+  min-height: 42px;
 }
 
 .card .foot {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-mute);
   min-width: 0;
 }
 .mini-avatar {
-  width: 18px; height: 18px;
+  width: 20px; height: 20px;
   border-radius: 50%;
   flex: 0 0 auto;
   display: grid;
   place-items: center;
-  font-size: 10px;
+  font-size: 10.5px;
   color: #fff;
   overflow: hidden;
 }
@@ -1988,7 +2045,9 @@ body.mica .titlebar { background: transparent; }
 body.mica .shell { background: transparent; }
 /* 遮罩浓度由 --mica-veil 驱动（app.js 按「壁纸透出强度」设置写入）。
  * 默认强度 80 → veil≈.192，内容区实际 alpha≈.146，壁纸透出 ~85%。 */
-body.mica .sidebar { background: rgba(26, 27, 32, calc(var(--mica-veil, .55) * 1.0)); border-right-color: rgba(255,255,255,.12); }
+body.mica .sidebar::before { background: rgba(26, 27, 32, calc(var(--mica-veil, .55) * 1.0)); }
+body.mica .sidebar::after { background: rgba(255,255,255,.12); }
+body.mica .side-head { border-bottom-color: rgba(255,255,255,.1); background: rgba(20, 21, 26, calc(var(--mica-veil, .55) * .76)); }
 /* 顶栏不做 blur：Mica 本身已是模糊壁纸，再 blur 一次会把图案糊成纯色块。
  * Word 的标题栏也没有二次模糊。 */
 body.mica .topbar { background: rgba(20, 21, 26, calc(var(--mica-veil, .55) * .76)); backdrop-filter: none; border-bottom-color: rgba(255,255,255,.1); }
@@ -2361,19 +2420,21 @@ body.mica .vp-end { background: rgba(8,9,11,.5); backdrop-filter: blur(18px); }
 
 /* ================= 侧栏对齐客户端 ================= */
 
-.sidebar-bottom { gap: 8px; padding-bottom: 10px; }
-.account { width: 34px; padding: 0; }
-.account img, .account-placeholder { width: 32px; height: 32px; }
+.sidebar-bottom { gap: 10px; padding-bottom: 12px; }
+.account { width: 42px; padding: 0; display: flex; align-items: center; justify-content: center; }
+.account img, .account-placeholder { width: 40px; height: 40px; }
+.account-placeholder svg { width: 22px; height: 22px; }
 .side-ico {
-  width: 32px; height: 32px;
+  width: 42px; height: 42px;
   border: 0;
   background: transparent;
   color: var(--text-mute);
-  border-radius: 8px;
+  border-radius: 11px;
   display: grid;
   place-items: center;
 }
-.side-ico:hover { background: #23252a; color: var(--text); }
+.side-ico svg { width: 25px; height: 25px; }
+.side-ico:hover { background: transparent; color: var(--pink); }
 
 /* 卡片底部：真实头像 + UP + 数据 */
 .card .foot { gap: 6px; }
@@ -2505,7 +2566,7 @@ body.mica .vp-end { background: rgba(8,9,11,.5); backdrop-filter: blur(18px); }
   color: var(--text);
   font-size: 12px;
 }
-.mine-body .grid { grid-template-columns: repeat(auto-fill, minmax(228px, 1fr)); }
+.mine-body .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
 /* 加载骨架：先铺占位卡片，接口/封面回来再换成真卡片（避免整页只有一行「加载中…」） */
 .sk-card { display: flex; flex-direction: column; gap: 9px; animation: none; }
@@ -4402,7 +4463,9 @@ body.mica .space-bar.stuck {
   body { background: var(--bg); }
 
   /* ---- 左侧栏 / 顶栏 ---- */
-  .sidebar { background: #f8f9fb; border-right-color: rgba(0, 0, 0, 0.08); }
+  .sidebar::before { background: #f8f9fb; }
+  .sidebar::after { background: rgba(0, 0, 0, 0.08); }
+  .side-head { border-bottom-color: rgba(0, 0, 0, 0.08); }
   .topbar { border-bottom-color: rgba(0, 0, 0, 0.08); }
   .account img, .account-placeholder { background: #e3e6ec; }
   .tab.dim { color: #9aa1ab; }
@@ -4413,7 +4476,7 @@ body.mica .space-bar.stuck {
   .searchbox:focus-within { background: #ffffff; box-shadow: none; }
   .search-go:hover { background: #edf0f4; }
   .icon-btn { background: #ffffff; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06); }
-  .side-ico:hover { background: rgba(0, 0, 0, 0.06); }
+  .side-ico:hover { background: transparent; color: var(--pink); }
 
   /* ---- 内容区 / 卡片占位 ---- */
   .content, .mine-page, .dyn-feed, .msg-page, .space-scroll,
@@ -4595,10 +4658,11 @@ body.mica .space-bar.stuck {
 
   /* ---- Mica 浅色：和深色同一套遮罩公式，换成浅色底 ---- */
   body.mica { background: rgba(244, 246, 249, 0.012); }
-  body.mica .sidebar {
+  body.mica .sidebar::before {
     background: rgba(252, 253, 255, calc(var(--mica-veil, .55) * 1.1));
-    border-right-color: rgba(0, 0, 0, 0.09);
   }
+  body.mica .sidebar::after { background: rgba(0, 0, 0, 0.09); }
+  body.mica .side-head { border-bottom-color: rgba(0, 0, 0, 0.07); background: rgba(247, 248, 251, calc(var(--mica-veil, .55) * .76)); }
   body.mica .topbar {
     background: rgba(247, 248, 251, calc(var(--mica-veil, .55) * .76));
     border-bottom-color: rgba(0, 0, 0, 0.07);

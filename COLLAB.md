@@ -188,3 +188,70 @@
 - 版本号：Francis 指示「叠加版本号」——恢复按改动叠加（新功能 +0.1.0 / 修 bug +0.0.1，取代上一轮写的累积制）。本轮累积改动（简介栏补全 + 弹幕散乱/补全 + 官方表情包，含新功能）定为 **1.3.0**；同步 `package.json`、`package-lock.json` 根两处（1447/2462/3249/3438 是 decamelize/gopd/pend/pvutils 依赖未动）、`src/index.html` `.about-foot`、`scripts/pack.js`、`README.md`（徽章/下载文件名/页脚）、`PRODUCT-OVERVIEW.md`；本地提交 `c375ef8`
 - 发布方式（Francis 选择）：**只本地升版本号**——未打包、未更新 `D:/SYSTEM/BiliVertical-Lite/BiliFlow`、未推 GitHub、未发 Release
 - 已确认的发版文案（下次发版直接用）：标题 `BiliFlow v1.3.0 · 简介补全与弹幕升级`；正文：定位句「最适合 Windows 11 的全局 Mica 效果的移动端算法的 B 站客户端」；新增 = 简介栏补全（创作团队头像/昵称/分工，可点进空间；视频标签；完整简介不再截断）、弹幕散乱布局（去掉固定轨道随机落点）、大弹幕量视频补全（分段 protobuf 去重合并，示例 3600 → 4727 条）、官方表情包（评论/楼中楼/动态/弹幕 `[表情]` 渲染为官方图 + 视频评论/动态评论输入框表情按钮与官方表情面板）；优化 = 弹幕同屏上限与生成频率提高、弹幕速度设置生效、弹幕字号上限 28；修复 = 彩色弹幕颜色值 `& 0xffffff` 保护；下载 = `BiliFlow-Setup-1.3.0.exe`（约 102 MB）、`BiliFlow-Portable-1.3.0-win32-x64.zip`（约 137 MB）；尾注 = 未签名 SmartScreen 提示、个人开源项目与哔哩哔哩官方无关、MIT 遵守 ATTRIBUTION.md
+
+## 2026-12-25 23:03 · WorkBuddy（Hunyuan）
+- v1.3.0 发版完成（新功能 +0.1.0，上次发布 v1.2.0）：版本号六处已是 1.3.0、工作区干净、语法检查通过（7 个 js）、55 个受控文件
+- 产物：`release/BiliFlow-Setup-1.3.0.exe`（107,029,575 B，sha256 902b85305085270610a0a612111716ade2d9826f2c0b0d1479c866f35dc6c83c）；`release/BiliFlow-Portable-1.3.0-win32-x64.zip`（143,346,242 B，sha256 5718f7a7a23d5ff525a18060728c8291517dd3a04901d57806172bdcb629765f）
+- GitHub：远端 main `140eaed` → `33480ac`；Release `v1.3.0` id 497432341（https://github.com/Francis442024/BiliFlow/releases/tag/v1.3.0），标题/正文完全按 22:58 已确认文案；非 draft/prerelease/make_latest；两附件 uploaded、size/digest 与本地一致；`/releases/latest` 返回 v1.3.0，远端 tree 63 = 55 文件 + 8 目录
+- **Francis 明确（2026-12-25）**：打包好后直接上传发布即可，**不用在本机安装/测试**；本轮未动 `D:/SYSTEM/BiliVertical-Lite/BiliFlow`（本机仍 1.2.0），由应用内自动更新或用户自行安装新版
+
+## 2026-12-26 07:02 · WorkBuddy（DeepSeek-V4.1-Flash）
+- 首页卡片放大：`.grid` 与 `.mine-body .grid` 固定 `repeat(4, minmax(0, 1fr))`、gap 26/22（不加窄窗列数回退，始终 4 列）；缩略图圆角 8、标题 14.5px/min-height 42、底部 12px、播放信息与时长 12px、mini-avatar 20px
+- 左侧栏：导航 `.nav-item` 48×48、图标 23→28px，默认 `span` 隐藏（opacity 0）；悬停或 focus-visible 时图标上移 6px、文字显示在图标正下方（absolute bottom 3px，不是气泡弹窗）；底部头像 32→40、设置图标 19→25；`.nav` gap 6、sidebar padding 12
+- 版本号：新功能 +0.1.0 → **1.4.0**；同步 package.json / package-lock 根两处 / index.html about-foot / scripts/pack.js / README 三处 / PRODUCT-OVERVIEW
+- 验证：默认窗口 1101px 与最大化 1440px 下都是 4 列（最大化时卡片 310.5px、缩略图 311×175）；CDP 强制 hover 时文字 opacity 1 且在图标下方（icon bottom 44 / text top 45）、移出后 opacity 0；截图确认；临时脚本/钩子/chk 截图已清理；未打包、未上传 GitHub、未动安装版
+
+## 2026-12-26 07:11 · WorkBuddy（DeepSeek-V4.1-Flash）
+- 侧栏微调（仍在未发的 v1.4.0，同版不另升版本）：`.sidebar` padding-top 12→54px，导航按钮 top=54、图标从 y=64 起，位于顶栏底线（54px）下方；悬停图标/文字改粉色（`.nav-item:hover color: var(--pink)`）；设置图标 hover 也变粉并去掉底框（深/浅色同步）；账户占位图标 hover 变粉
+- 验证：最大化 1440 下 topbar bottom 54 / navBtn top 54 / svg top 64；CDP 强制 hover「动态」与设置图标 color=rgb(251,114,153)、文字 opacity 1、移出恢复灰与 opacity 0；临时脚本/钩子/chk 截图已清；版本号保持 1.4.0，未打包未上传、未动安装版
+
+## 2026-12-26 07:18 · WorkBuddy（DeepSeek-V4.1-Flash）
+- 左上角排版：侧栏顶新增 `.side-head`（70×54，底线与顶栏底线对齐并贯通；深色/mica/浅色/mica 浅色底线颜色已同步），居中放 BiliFlow 图标 `assets/icon-1024-light.png`（`.side-logo` 30×30、圆角 8）；导航按钮 top=54、图标 top=64 仍在细线下方
+- 曾把 bilibili 字标移进侧栏，Francis 觉得不好看 → 已撤回：顶栏 bilibili logo 恢复原位、topbar padding 恢复 22px；侧栏头改放 BiliFlow 图标
+- `electron-builder.yml` files 增加 `assets/icon-1024-light.png`（否则打包后缺图）
+- 验证：源码启动默认窗口截图确认左上角图标正常显示、线贯通、导航在下方；临时截图已清；版本号仍 1.4.0（未打包未上传）
+
+## 2026-12-26 07:27 · WorkBuddy（DeepSeek-V4.1-Flash）
+- 顶栏：细线改回原版（去掉 `.side-head` 的 border-bottom 与深/浅/mica 同步规则，只有 `.topbar` 自己的底部细线从主区开始）
+- 顶栏字标：`bilibili` 前加小灰字 `Flew for`（`.logo-prefix` 11.5px、var(--text-mute)、gap 6px）；`.logo` margin-top -4→0，使 Flew for / bilibili / 推荐 / 热门 在顶栏（屏幕顶边到细线 54px）的中线对齐；bilibili SVG 下移 1px 微调
+- 验证：topbar [0,54] 中线 27；Range 中线 Flew for 26.5、推荐/热门 26.5、bilibili 墨迹约 26.9；side-head 底线 0px、topbar 底线 1px；截图确认；临时文件已清
+- 版本号仍为未发布的 1.4.0，未打包/未上传
+
+## 2026-12-26 07:32 · WorkBuddy（DeepSeek-V4.1-Flash）
+- Francis：去掉左侧栏顶部的 BiliFlow 图标，该位置放 `Flew for` → `.side-head` 改 `<span class="side-prefix">Flew for</span>`（11.5px 灰字，70×54 居中）；顶栏 bilibili 前的 Flew for 移除，`.logo` 回到无 gap
+- `electron-builder.yml` 撤回 `assets/icon-1024-light.png`（不再引用）
+- 纵向：截图逐像素扫描，bilibili 墨迹中线 25.25→26.75（svg transform translateY 1→2.5px），与 热门 26.75、Flew for 26.25、推荐约 27 一致（顶栏中线 27）
+- 版本号仍 1.4.0 未打包未上传；临时脚本/截图已清
+
+## 2026-12-26 07:35 · WorkBuddy（DeepSeek-V4.1-Flash）
+- 细线：横向底线改为贯到左边框（`.side-head` 恢复 border-bottom；深/mica/浅/mica 浅色配色同步）；竖向分隔改 `.sidebar::after`（top:54px 到底部，配色同步），`.sidebar` 去掉 border-right
+- 小灰字：`.side-prefix` 11.5→14px，70×54 居中，与 bilibili / 推荐 / 热门仍对齐中线（y≈27）
+- 验证：源码截图确认横线从 x=0 到右边、竖线从 y=54 开始、Flew for 变大居中；临时截图/脚本已清；版本仍 1.4.0 未打包未上传
+
+## 2026-12-26 07:43 · WorkBuddy（DeepSeek-V4.1-Flash）
+- 「Flew for bilibili」作为一个短语更协调：Flew for 靠右（side-head justify-flex-end + padding-right 4）、顶栏 padding-left 6→4，两词间距 18.5→12.5px
+- 去掉顶栏横条在 x=70 的竖向接缝：`.sidebar` 改 transparent，主体底色移到 `.sidebar::before`（top:54px 起，z-index:-1，深/浅/mica 同步），`.side-head` 用 var(--bg)（mica 用与顶栏相同的 rgba），让 0–54 顶条与顶栏背景连续
+- 验证：像素采样顶条 y=20 一行 x50–150 全为同一色 3,3,4（无接缝）；竖线只在 y=54 以下；间距 12.5px；临时文件已清；版本仍 1.4.0 未打包未上传
+
+## 2026-12-26 07:46 · WorkBuddy（DeepSeek-V4.1-Flash）
+- 按 Francis「bilibili 放左边、右边放 for Flew」调换：侧栏头 `.side-head` 居中放 bilibili 字标（56×23，仍是 `#logoBtn` 回推荐，svg 下移 1.5px 对中线）；顶栏改 `.top-prefix` 小灰字 `for Flew`（14px），顶栏左 padding 4，与 推荐/热门 同一中线
+- 删 `.side-prefix` / `.topbar .logo svg` 规则；头行底色仍与顶栏连续（var(--bg)/mica rgba）
+- 验证：截图确认 bilibili 在左、for Flew 在右、推荐/热门 中线一致、顶条无接缝；临时截图已清；版本仍 1.4.0 未打包未上传
+
+## 2026-12-26 07:55 · WorkBuddy（DeepSeek-V4.1-Flash）
+- 修复「我的」历史记录播放量/弹幕数全为 0：根因 `getHistory` 对 `x/web-interface/history/cursor` 写死 `play: ''` / `danmaku: ''`（该接口无统计字段），`makeCard` 的 `item.play || '0'` 显示 0；收藏（cnt_info）与稍后再看（stat）实测本来就正常，不动
+- 修复：`bili.js` 新增 `fillHistoryStats(list)`，用轻量 `/x/web-interface/view?bvid=` 并发 6 补齐 `stat.view/stat.danmaku`（formatCount），单条失败忽略；`getHistory` 返回前 await
+- 验证：真实账号 30 条全部补齐、耗时 666ms（56.2万/997、23.4万/46、56.7万/1567、17.9万/32…）；打开「我的-历史记录」截图确认缩略图角标与底部「xx播放」正常；临时探测脚本/截图已清
+- 版本号：按修 bug 规则 +0.0.1 → **1.4.1**，同步 package.json / package-lock 根两处 / index.html about-foot / scripts/pack.js / README×3 / PRODUCT-OVERVIEW；未打包未上传
+
+## 2026-12-26 08:05 · WorkBuddy（DeepSeek-V4.1-Flash）
+- 新功能：本地播放进度记忆（新功能 +0.1.0 → v1.5.0）
+- 新增 `electron/progress.js`：`userData/progress.json`（`{ version:1, items: { [bvid或aid]: { t, d, at } } }`）；TTL 30 天，启动/读取/写入/删除自动清理过期与超 400 条最旧；`t<3s` 忽略、剩 ≤3s 或 ≥98% 删除（看完不续播）；临时文件+rename 写盘
+- 接线：main.js `progress.init()` + IPC `watchProgressGet/Set/Remove` + `watch-progress-sync`(beforeunload 同步)；preload 暴露 get/set/remove/sendWatchProgress/sendWatchProgressRemove；app.js 启动加载 watchProgress（注意 `call` 是 `{ok,data}`，需解包）
+- app.js 行为：showItem 取 `getResumeTime` 存 `stage.resumeAt`，startPlay 续播（video+audio）并 toast「已续播至 mm:ss」；退出/切上下视频/暂停/每 5 秒/打开新播放器前/窗口关闭前保存；ended/replay/接近结尾自动清除
+- 验证：单元测试 TTL 31 天删除/29 天保留/看完删除/remove 通过；真实应用端到端：长视频设 47s 点返回 → 存 48.1s，再开从 48 续播并提示；设 63s → go 下一条 → go 回来从 64s 续播；beforeunload 同步保存 89.1s 生效；短片 47/49s 判近尾清除不续播；测试后已恢复无 progress.json；临时脚本/钩子已清；README 功能描述更新；9 处版本号 1.4.1→1.5.0；未打包未上传
+
+## 2026-12-26 08:22 · WorkBuddy（DeepSeek-V4.1-Flash）
+- Francis 08:19：版本因为还没发布，改回 1.4.0 → 撤回 1.5.0（以及此前 1.4.1），9 处全部回 1.4.0（package.json / lock 根两处 / index.html about-foot / pack.js / README×3 / PRODUCT-OVERVIEW）；同步 手册 §1/checklist、须知 §2.3、MEMORY：未发布前保持当前版本号、不反复叠加，发版按发版包/自上次发布累积改动定版
+- 顶栏「bilibili for Flew」修正：`.side-head` flex-start + padding-left 18px（bilibili 墨迹左 x 8→19px，离窗口边框更远）；`.side-head .logo svg` translateY 1.5→2px；`.top-prefix` position relative top 1px。像素实测：bilibili x[19,66.5] cy 26.8，for Flew x[74.5,128] cy 26.8，热门 cy 26.8（推荐文字同高）；间距 19→8px，四组中线统一 26.8（顶栏中线 27）
+- 按 Francis 要求只给「仅文字发版包」（版本号 1.4.0 + Release 标题 + 正文）；未打包、未上传、未动安装版；临时截图/扫描脚本已清

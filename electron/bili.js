@@ -718,12 +718,32 @@ async function getToView() {
   }));
 }
 
+/** 历史记录接口不返回统计；用轻量 view 接口补齐播放量/弹幕数（限并发，单条失败忽略） */
+async function fillHistoryStats(list) {
+  let idx = 0;
+  const workers = Array.from({ length: Math.min(6, list.length) }, async () => {
+    while (idx < list.length) {
+      const item = list[idx++];
+      if (!item || (!item.aid && !item.bvid) || item.play) continue;
+      try {
+        const query = item.bvid ? { bvid: item.bvid } : { aid: item.aid };
+        const v = await request('https://api.bilibili.com/x/web-interface/view', { query });
+        if (v && v.stat) {
+          item.play = formatCount(v.stat.view);
+          item.danmaku = formatCount(v.stat.danmaku);
+        }
+      } catch { /* 单个视频取不到就保持空，不影响列表 */ }
+    }
+  });
+  await Promise.all(workers);
+}
+
 async function getHistory() {
   requireLogin();
   const d = await request('https://api.bilibili.com/x/web-interface/history/cursor', {
     query: { type: 'archive', ps: 30 },
   });
-  return (d.list || []).map((v) => ({
+  const list = (d.list || []).map((v) => ({
     aid: v.history.oid,
     cid: v.history.cid,
     bvid: v.history.bvid,
@@ -738,6 +758,8 @@ async function getHistory() {
     viewedAt: v.view_at,
     source: 'history',
   }));
+  await fillHistoryStats(list);
+  return list;
 }
 
 async function getFavorites(pn = 1, mediaId = 0) {
