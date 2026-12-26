@@ -121,7 +121,7 @@ input { font-family: inherit; }
   justify-content: center;
   transition: background .15s, color .15s;
 }
-.nav-item svg { width: 28px; height: 28px; transition: transform .16s ease, color .15s; }
+.nav-item svg { width: 22px; height: 22px; transition: transform .16s ease, color .15s; }
 .nav-item span {
   position: absolute;
   left: 50%;
@@ -377,7 +377,7 @@ input { font-family: inherit; }
   align-items: center;
   gap: 3px;
 }
-.thumb-meta svg { width: 15px; height: 15px; }
+.thumb-meta svg { width: 12px; height: 12px; }
 
 .dur {
   position: absolute;
@@ -655,7 +655,7 @@ input { font-family: inherit; }
   line-height: 1.2;
 }
 .vp-act[data-on="1"] { color: var(--pink); }
-.vp-act[data-on="1"] svg [stroke] { fill: rgba(251,114,153,.16); }
+.vp-act[data-on="1"] svg { fill: rgba(251,114,153,.16); }
 .vp-act.on { color: var(--pink); }
 
 /* 底部信息 */
@@ -2423,7 +2423,7 @@ body.mica .vp-end { background: rgba(8,9,11,.5); backdrop-filter: blur(18px); }
 .sidebar-bottom { gap: 10px; padding-bottom: 12px; }
 .account { width: 42px; padding: 0; display: flex; align-items: center; justify-content: center; }
 .account img, .account-placeholder { width: 40px; height: 40px; }
-.account-placeholder svg { width: 22px; height: 22px; }
+.account-placeholder svg { width: 18px; height: 18px; }
 .side-ico {
   width: 42px; height: 42px;
   border: 0;
@@ -2433,7 +2433,7 @@ body.mica .vp-end { background: rgba(8,9,11,.5); backdrop-filter: blur(18px); }
   display: grid;
   place-items: center;
 }
-.side-ico svg { width: 25px; height: 25px; }
+.side-ico svg { width: 20px; height: 20px; }
 .side-ico:hover { background: transparent; color: var(--pink); }
 
 /* 卡片底部：真实头像 + UP + 数据 */
@@ -2998,6 +2998,10 @@ body.mica .user-pop { background: rgba(22, 23, 28, 0.92); backdrop-filter: blur(
 }
 .vb-btn:hover { background: rgba(255,255,255,.14); color: #fff; }
 .vb-btn.on { color: var(--pink); }
+/* Lucide 图标：静音按钮内放两枚（音量 / 静音），.on 时切换到静音 */
+.js-mute .vol-off { display: none; }
+.js-mute.on .vol-on { display: none; }
+.js-mute.on .vol-off { display: block; }
 
 .vb-time {
   display: inline-flex;

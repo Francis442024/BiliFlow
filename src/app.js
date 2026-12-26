@@ -186,7 +186,7 @@
 
   /** 把设置页原生 select 换成带 Mica 毛玻璃的自定义下拉 */
   function enhanceSelects() {
-    const arrowSvg = '<svg viewBox="0 0 24 24" width="14" height="14"><path d="m6.5 9.5 5.5 5.5 5.5-5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const arrowSvg = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>';
     const closeAll = () => {
       $$('.sel-menu').forEach((m) => { m.hidden = true; });
       $$('.sel-btn').forEach((b) => { b.classList.remove('open'); });
@@ -791,15 +791,15 @@
     const meta = document.createElement('div');
     meta.className = 'thumb-meta';
     meta.innerHTML =
-      `<span class="m"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 9.6v4.8l4-2.4z" fill="currentColor"/></svg>${item.play || '0'}</span>` +
-      `<span class="m"><svg viewBox="0 0 24 24"><rect x="3.4" y="5.6" width="17.2" height="12.8" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M7 10.2h6M7 13.6h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>${item.danmaku || '0'}</span>`;
+      `<span class="m"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg>${item.play || '0'}</span>` +
+      `<span class="m"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="14" x="3" y="5" rx="2" ry="2" /> <path d="M7 15h4m4 0h2M7 11h2m4 0h4" /></svg>${item.danmaku || '0'}</span>`;
     thumb.appendChild(meta);
 
     // 稍后再看（悬停封面时出现在右上角）
     const later = document.createElement('span');
     later.className = 'card-later';
     later.title = '稍后再看';
-    later.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17"><circle cx="12" cy="12" r="8.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.4V12l3.2 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+    later.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /> <path d="M12 6v6l4 2" /></svg>';
     later.onclick = async (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -1465,8 +1465,8 @@
       }
       if (info.sex === '男' || info.sex === '女') {
         $id('spaceSex').innerHTML = info.sex === '男'
-          ? '<svg viewBox="0 0 24 24" width="15" height="15" aria-label="男"><circle cx="10.2" cy="14" r="5.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14.4 9.8 19 5.2M19 5.2h-4.3M19 5.2v4.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-          : '<svg viewBox="0 0 24 24" width="15" height="15" aria-label="女"><circle cx="12" cy="8.6" r="5.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 14.2V21M8.8 17.8h6.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+          ? '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="男"><path d="M16 3h5v5" /> <path d="m21 3-6.75 6.75" /> <circle cx="10" cy="14" r="6" /></svg>'
+          : '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="女"><path d="M12 15v7" /> <path d="M9 19h6" /> <circle cx="12" cy="9" r="6" /></svg>';
         $id('spaceSex').dataset.sex = info.sex;
         $id('spaceSex').hidden = false;
       }
@@ -1927,9 +1927,9 @@
 
     const foot = document.createElement('div');
     foot.className = 'dyn-foot';
-    const icShare = '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M13.4 5.6 19.6 11.4l-6.2 5.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 11.4H10.4c-3.5 0-6 2.4-6 5.8v1.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
-    const icCmt = '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M4.6 5.8h14.8a1.4 1.4 0 0 1 1.4 1.4v7.8a1.4 1.4 0 0 1-1.4 1.4h-7.6l-4 3.2v-3.2H4.6a1.4 1.4 0 0 1-1.4-1.4V7.2a1.4 1.4 0 0 1 1.4-1.4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
-    const icLike = '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M7 20.2V9.8l4.4-6c.9-1.2 2.7-.5 2.6 1l-.3 4h4.6c1.4 0 2.4 1.3 2.1 2.7l-1.3 6.2a2.6 2.6 0 0 1-2.5 2.1H7Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M7 9.8H3.9v10.4H7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
+    const icShare = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 17 5-5-5-5" /> <path d="M4 18v-2a4 4 0 0 1 4-4h12" /></svg>';
+    const icCmt = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" /></svg>';
+    const icLike = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88" /> <path d="M7 10v12" /></svg>';
     const share = document.createElement('button');
     share.innerHTML = `${icShare}<span>${d.stat.forward || 0}</span>`;
     share.onclick = (e) => { e.stopPropagation(); window.bili.openExternal(`https://t.bilibili.com/${d.id}`); };
@@ -3046,8 +3046,8 @@
     if (!btn) return;
     const paused = currentStage().video.paused;
     btn.innerHTML = paused
-      ? '<svg viewBox="0 0 24 24" width="19" height="19"><path d="M7 4.6 19 12 7 19.4z" fill="currentColor"/></svg>'
-      : '<svg viewBox="0 0 24 24" width="19" height="19"><rect x="6.5" y="5" width="3.6" height="14" rx="1" fill="currentColor"/><rect x="13.9" y="5" width="3.6" height="14" rx="1" fill="currentColor"/></svg>';
+      ? '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg>'
+      : '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="5" height="18" rx="1" /> <rect x="5" y="3" width="5" height="18" rx="1" /></svg>';
   }
 
   function toggleDmSettings() {
@@ -3676,7 +3676,7 @@
   }
 
   function likeIconSvg(on) {
-    return `<svg viewBox="0 0 24 24" width="13" height="13"><path d="M7 20V9.8l4.5-6c.9-1.2 2.7-.5 2.6 1l-.3 4h4.6c1.4 0 2.4 1.3 2.1 2.7l-1.3 6.3A2.6 2.6 0 0 1 16.7 20H7Z" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>`;
+    return `<svg viewBox="0 0 24 24" width="10" height="10" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88" /> <path d="M7 10v12" /></svg>`;
   }
 
   async function toggleCommentLike(btn, r, aid) {
@@ -4249,8 +4249,6 @@
       if (s.mode === 'durl') s.video.muted = muted;
     });
     $$('.js-mute').forEach((b) => b.classList.toggle('on', muted));
-    const wave = $('#muteWave');
-    if (wave) wave.style.opacity = muted ? '0.2' : '1';
   }
 
   function toggleFit() {
@@ -5560,8 +5558,6 @@
     if (dm2) dm2.classList.toggle('off', state.settings.showDanmaku === false);
     const dmEn = $('#dmEnabled');
     if (dmEn) dmEn.checked = state.settings.showDanmaku !== false;
-    const wave = $('#muteWave');
-    if (wave) wave.style.opacity = state.settings.muted ? '0.2' : '1';
     els.player.classList.toggle('fit-cover', state.settings.fit === 'cover');
     if (state.settings.mica) document.body.classList.add('mica');
     applyMicaStrength();

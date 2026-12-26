@@ -11,7 +11,7 @@
 
 [![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows11&logoColor=white)](#下载安装)
 [![Electron](https://img.shields.io/badge/Electron-41.2.1-47848F?logo=electron&logoColor=white)](#从源码运行)
-[![Version](https://img.shields.io/badge/version-1.4.0-FB7299)](#下载安装)
+[![Version](https://img.shields.io/badge/version-1.5.0-FB7299)](#下载安装)
 [![License](https://img.shields.io/badge/license-MIT-FB7299)](#license)
 
 [下载安装](#下载安装) · [截图](#截图) · [功能](#功能) · [常见问题](#常见问题) · [免责声明](#免责声明)
@@ -134,6 +134,7 @@ Mica 是 Windows 11 的系统材质，会取桌面壁纸的色调透进窗口。
 **Windows 11**
 
 - 深色、浅色、适应系统三种主题；切换时 Mica 材质、窗口按钮和界面配色一起变
+- 界面图标统一为 Lucide 线性图标（2px 圆头线条），整体尺寸缩小约 1/5；投币保留 B 站风格自绘图标，bilibili / GitHub 品牌标识沿用原图标
 - 启动时自动检查 GitHub 最新版本；有新版会在右下角弹 Windows 通知，点击后台下载，下载完再点通知即可静默安装并重启
 - Mica Alt、标准 Mica、亚克力三种材质，透出强度连续可调
 - 扫码登录；登录凭据用 Windows DPAPI 加密后保存在本机
@@ -157,7 +158,7 @@ Mica 是 Windows 11 的系统材质，会取桌面壁纸的色调透进窗口。
 
 **系统要求**：Windows 10 / 11，64 位。Mica 材质需要 Windows 11 22H2 或更高版本，Windows 10 上会自动使用普通深色窗口。
 
-1. 在 [Releases](https://github.com/Francis442024/BiliFlow/releases) 页面下载最新的安装包 `BiliFlow-Setup-1.4.0.exe`。
+1. 在 [Releases](https://github.com/Francis442024/BiliFlow/releases) 页面下载最新的安装包 `BiliFlow-Setup-1.5.0.exe`。
 2. 双击运行安装向导，选择安装目录（默认装到当前用户目录，不需要管理员权限），完成后桌面和开始菜单会出现 **BiliFlow** 快捷方式。
 3. 启动后建议先登录：点击左下角头像，在弹出的面板里选择登录，然后用 B 站手机客户端扫码。登录后才能看到你的个性化推荐。
 
@@ -268,5 +269,5 @@ BiliFlow 仅供学习和技术研究使用。项目与哔哩哔哩官方没有�
 ---
 
 <div align="center">
-<sub>BiliFlow v1.4.0 · Electron 41.2.1</sub>
+<sub>BiliFlow v1.5.0 · Electron 41.2.1</sub>
 </div>

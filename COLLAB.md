@@ -255,3 +255,22 @@
 - Francis 08:19：版本因为还没发布，改回 1.4.0 → 撤回 1.5.0（以及此前 1.4.1），9 处全部回 1.4.0（package.json / lock 根两处 / index.html about-foot / pack.js / README×3 / PRODUCT-OVERVIEW）；同步 手册 §1/checklist、须知 §2.3、MEMORY：未发布前保持当前版本号、不反复叠加，发版按发版包/自上次发布累积改动定版
 - 顶栏「bilibili for Flew」修正：`.side-head` flex-start + padding-left 18px（bilibili 墨迹左 x 8→19px，离窗口边框更远）；`.side-head .logo svg` translateY 1.5→2px；`.top-prefix` position relative top 1px。像素实测：bilibili x[19,66.5] cy 26.8，for Flew x[74.5,128] cy 26.8，热门 cy 26.8（推荐文字同高）；间距 19→8px，四组中线统一 26.8（顶栏中线 27）
 - 按 Francis 要求只给「仅文字发版包」（版本号 1.4.0 + Release 标题 + 正文）；未打包、未上传、未动安装版；临时截图/扫描脚本已清
+
+## 2026-12-26 08:43 · WorkBuddy（Hunyuan）
+- v1.4.0 发版完成（上次发布 v1.3.0）：版本号六处已是 1.4.0、工作区干净、语法检查通过（8 个 js，含 electron/progress.js）、56 个受控文件（比上版新增 `electron/progress.js`）
+- 产物：`release/BiliFlow-Setup-1.4.0.exe`（107,031,106 B，sha256 2cfab2639a291f38e371eb92dd7db5b696437a72f953d9f9054c3594fe0e72d0）；`release/BiliFlow-Portable-1.4.0-win32-x64.zip`（143,348,223 B，sha256 1b3e537dc99464c4baaa3f8b35098bc2b132b65c78553c96a8bce131d6340183）
+- GitHub：远端 main `33480ac` → `c488ba9`（56 文件快照）；Release `v1.4.0` id 497881165（https://github.com/Francis442024/BiliFlow/releases/tag/v1.4.0），标题 `BiliFlow v1.4.0 · 大卡片、顶栏焕新与播放进度记忆`、正文完全照抄 Francis 发版包；非 draft/prerelease/make_latest；两附件 uploaded、size/digest 与本地一致；`/releases/latest` 返回 v1.4.0
+- 按 12-25 约定：打包后直接上传发布，未动 `D:/SYSTEM/BiliVertical-Lite/BiliFlow`、未做本机安装测试
+
+## 2026-12-26 08:52 · WorkBuddy（DeepSeek-V4.1-Flash）
+- Francis 在选型页（`图标库选型.html`）选定 **Lucide**；把界面图标整套换成 Lucide 官方 SVG（lucide-static 1.96.0，2px 圆头线条），按选型页映射替换 `src/index.html` 与 `src/app.js` 中所有内联图标：首页 house / 动态 activity / 我的 user / 设置 settings / 搜索 search / 播放 play / 暂停 pause / 返回 chevron-left / 弹幕 captions / 音量 volume-2 / 静音 volume-x / 全屏 maximize / 刷新 refresh-cw / 重播 rotate-ccw / 上一条 chevron-up / 下一条·下拉 chevron-down / 点赞 thumbs-up / 收藏 star / 分享 forward / 稍后再看 clock / 评论 message-square / 表情 smile / 充电 zap / 浏览器打开 external-link / 复制 copy / 举报 flag / 回到顶部 arrow-up / 官网 globe / 更多 ellipsis；额外统一了 eye（正在看）、badge-check（UP 认证章）、mars / venus（性别）、chevron-right（搜索条箭头）
+- **投币图标保留原样（3 处：end-act / side-act / vp-act 的 `.js-coin`）**——Francis 08:50 明确「投币那个保留原图标，因为它那个不太行」（Lucide coins 语义/形状不合适）；**保留自绘/品牌**：bilibili 字标与小电视、GitHub（2 处）、长按三连圆环 `.lr-ring`
+- 静音按钮改为两枚 svg 并存（`.vol-on` volume-2 / `.vol-off` volume-x），CSS `.js-mute.on` 切换显示；删掉 `toggleMute()` 与启动同步里 `#muteWave` opacity 的旧逻辑（.on class 原本就有）
+- 评论点赞 `likeIconSvg(on)` 改用 Lucide thumbs-up（on 时 fill=currentColor）；`.vp-act[data-on="1"] svg [stroke]` 填色规则因 Lucide 根级 stroke 改不到子节点，改为 `.vp-act[data-on="1"] svg { fill: rgba(251,114,153,.16) }`
+- 验证（CDP 走查源码应用，深色 + 浅色，无 JS 报错）：首页（侧栏/搜索/卡片播放·弹幕·稍后再看角标/悬浮刷新）、设置页下拉与关于链接、动态流与详情右栏/表情、剧场播放页（顶栏返回/正在看、右栏 5 个互动、底栏播放暂停/弹幕/音量/全屏）、播放↔暂停图标切换、静音 `.on` 切换（volume-2↔volume-x display 正确）、竖屏（右栏 6 项/底部 3 个/静音）、UP 空间（性别/官方章/播放全部/投稿卡）；投币 3 处 DOM 确认已回原版（circle ¥，不带 Lucide）
+- 版本 1.4.0 → **1.5.0**（新功能：整套图标升级为 Lucide），同步 package.json / package-lock 根两处 / index.html about-foot / scripts/pack.js / README×3 / PRODUCT-OVERVIEW；README 功能清单补图标说明；须知/MEMORY 更新为「最新已发布 v1.4.0，待发 v1.5.0」；未打包未上传
+
+## 2026-12-26 08:55 · WorkBuddy（DeepSeek-V4.1-Flash）
+- Francis：「图标稍微缩小1/5」：所有界面图标（index.html / app.js 内联 svg 的 width/height 属性）按 80% 取整缩小（21→17、27→22、22→18、18→14、17→14、16→13、15→12、14→11、13→10、24→19、20→16、19→15）；CSS 里固定尺寸的 4 处同步缩：`.nav-item svg` 28→22、`.thumb-meta svg` 15→12、`.account-placeholder svg` 22→18、`.side-ico svg` 25→20；bilibili 字标（56×23）、长按三连圆环（48×48 viewBox）不动，卡片 meta 无内联尺寸的由 `.thumb-meta svg` 生效
+- 实测（CDP 截图）：nav svg 22×22、side-ico 20×20、cardMeta 12×12、search 14×14、back 18×18、eye 11×11、side-act 17×17、playPause 15×15、mute 14×14、fullscreen 14×14；logo 仍 56×23；首页/剧场/竖屏观感正常，无报错
+- 版本仍 1.5.0（未发布不叠加）；README 图标说明补「整体尺寸缩小约 1/5」；未打包未上传
