@@ -274,3 +274,15 @@
 - Francis：「图标稍微缩小1/5」：所有界面图标（index.html / app.js 内联 svg 的 width/height 属性）按 80% 取整缩小（21→17、27→22、22→18、18→14、17→14、16→13、15→12、14→11、13→10、24→19、20→16、19→15）；CSS 里固定尺寸的 4 处同步缩：`.nav-item svg` 28→22、`.thumb-meta svg` 15→12、`.account-placeholder svg` 22→18、`.side-ico svg` 25→20；bilibili 字标（56×23）、长按三连圆环（48×48 viewBox）不动，卡片 meta 无内联尺寸的由 `.thumb-meta svg` 生效
 - 实测（CDP 截图）：nav svg 22×22、side-ico 20×20、cardMeta 12×12、search 14×14、back 18×18、eye 11×11、side-act 17×17、playPause 15×15、mute 14×14、fullscreen 14×14；logo 仍 56×23；首页/剧场/竖屏观感正常，无报错
 - 版本仍 1.5.0（未发布不叠加）；README 图标说明补「整体尺寸缩小约 1/5」；未打包未上传
+
+## 2026-12-26 09:04 · WorkBuddy（Hunyuan）
+- v1.5.0 发版完成（新功能 +0.1.0，上次发布 v1.4.0）：版本号九处已是 1.5.0、工作区干净、语法检查通过（8 个 js）、56 个受控文件
+- 产物：`release/BiliFlow-Setup-1.5.0.exe`（107,031,502 B，sha256 3ad0425fa8d96be6f3b1dbf365d93c20b86c308e840e9096535f5c8819bbb9c6）；`release/BiliFlow-Portable-1.5.0-win32-x64.zip`（143,349,112 B，sha256 9a8b493ef68e9d0aa1eb57b6de5c9fcc41da449cad900482ac8403f4dfbfc5a7）
+- GitHub：远端 main `c488ba9` → `75828bb`（56 文件快照）；Release `v1.5.0` id 497898597（https://github.com/Francis442024/BiliFlow/releases/tag/v1.5.0），标题 `BiliFlow v1.5.0 · Lucide 图标焕新`、正文完全照抄 Francis 发版包；非 draft/prerelease/make_latest；两附件 uploaded、size/digest 与本地一致；`/releases/latest` 返回 v1.5.0
+- 按 12-25 约定：打包后直接上传发布，未动 `D:/SYSTEM/BiliVertical-Lite/BiliFlow`、未做本机安装测试
+
+## 2026-12-26 09:45 · WorkBuddy（DeepSeek-V4.1-Flash）
+- 回答并落实「图标要不要在软件里加声明」：Lucide 为 ISC License（部分图标源自 Feather，MIT），要求随副本保留版权与许可声明 → 新增 `THIRD-PARTY-NOTICES.md`（Lucide 官方 LICENSE 原文全量，含 Feather 派生清单 + 项目内修改说明/品牌标识说明）；README「License」下补「第三方组件与图标」小节并链接该文件
+- 应用内声明：`src/index.html` 关于页 BiliFlow 栏 `.about-foot` 下加 `<details class="about-license">`「第三方图标许可 · Lucide（ISC / MIT）」（默认折叠，展开含版权/ISC 许可/Feather MIT 许可/指向 THIRD-PARTY-NOTICES.md）；`src/styles.css` 加 `.about-license*` 样式 + 浅色底；品牌标识（bilibili/GitHub）、投币、圆环注明不属于 Lucide
+- 验证（CDP）：设置→关于折叠块默认收起（高 19），点击展开 open=true、6 段、宽 407 高 726，截图确认暗色正常；v1.5.1 文案正确显示
+- 版本 1.5.0 → **1.5.1**（补许可声明的修 bug/合规补漏 +0.0.1），同步 package/lock 两处/index about-foot/pack.js/README×3/PRODUCT-OVERVIEW；须知与 MEMORY 更新为「已发布 v1.5.0、待发 v1.5.1」；未打包未上传
